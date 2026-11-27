@@ -1,54 +1,60 @@
 # Thứ tự chạy và phụ thuộc file giữa các skill. studio_state.py đọc file này.
-# reads/writes: glob tương đối với $D. approval: điểm duyệt, dừng chờ người dùng.
+# reads/writes: glob tương đối với $D. reads_exclude: bỏ khỏi reads (để bước không lỗi thời vì file của bước sau).
+# after: id các bước phải xong (và đã duyệt nếu có điểm duyệt) trước khi bước này chạy được.
+# approval: điểm duyệt, dừng chờ người dùng. ask_user: bước phải hỏi người dùng giữa chừng → luôn chạy ở luồng chính.
+# inner_parallel: bước tự chia việc cho nhiều agent khi chế độ chạy là `max` (xem skill studio).
 steps:
-  - {id: "01", skill: interview,       stage: A, approval: true,
+  - {id: "01", skill: interview,       stage: A, approval: true, ask_user: true, after: [],
      reads: [],
      writes: ["01_vision/answers.yaml", "01_vision/brief.md"]}
-  - {id: "02", skill: world-story,     stage: A,
+  - {id: "02", skill: world-story,     stage: A, ask_user: true, after: ["01"],
      reads: ["01_vision/answers.yaml", "01_vision/brief.md"],
      writes: ["02_story/*", "glossary.yaml"]}
-  - {id: "03", skill: core-loop,       stage: A,
+  - {id: "03", skill: core-loop,       stage: A, after: ["02"],
      reads: ["01_vision/*", "02_story/chapters.csv"],
      writes: ["03_loop/*", "data/ContentsOpen.csv"]}
-  - {id: "04", skill: hero-system,     stage: B,
+  - {id: "04", skill: hero-system,     stage: B, after: ["03"],
      reads: ["01_vision/answers.yaml", "02_story/characters.csv", "03_loop/core_loop.md", "data/ContentsOpen.csv"],
      writes: ["data/HeroAxis.csv", "data/Hero*.csv", "data/Pet*.csv", "data/Skin*.csv", "04_heroes/*"]}
-  - {id: "05", skill: arsenal,         stage: B,
+  - {id: "05", skill: arsenal,         stage: B, after: ["02"],
      reads: ["01_vision/answers.yaml", "02_story/world.md", "glossary.yaml"],
      writes: ["data/Weapon.csv", "data/Grade.csv", "data/Skill.csv", "data/Effect.csv", "data/Gacha.csv", "05_arsenal/*"]}
-  - {id: "06", skill: formulas,        stage: C, approval: true,
+  - {id: "06", skill: formulas,        stage: C, approval: true, after: ["03", "04", "05"],
      reads: ["data/Weapon.csv", "data/Grade.csv", "data/HeroAxis.csv", "03_loop/core_loop.md"],
      writes: ["06_formulas/*", "data/Define.csv"]}
-  - {id: "07", skill: progression,     stage: C,
+  - {id: "07", skill: progression,     stage: C, after: ["06"],
      reads: ["06_formulas/*", "data/Define.csv", "02_story/chapters.csv", "data/ContentsOpen.csv"],
      writes: ["data/StageInfo.csv", "data/WaveInfo.csv", "data/BossInfo.csv", "data/RebirthUpgradeInfo.csv", "07_progression/*"]}
-  - {id: "08", skill: economy,         stage: C,
+  - {id: "08", skill: economy,         stage: C, after: ["07"],
      reads: ["06_formulas/*", "data/StageInfo.csv", "data/Gacha.csv", "data/RebirthUpgradeInfo.csv"],
      writes: ["data/Currency.csv", "data/Sources.csv", "data/Sinks.csv", "data/AdPlacement.csv", "08_economy/*"]}
-  - {id: "09", skill: monetization,    stage: C,
+  - {id: "09", skill: monetization,    stage: C, after: ["08"],
      reads: ["01_vision/answers.yaml", "08_economy/*", "data/Currency.csv", "data/Gacha.csv"],
      writes: ["data/IAPPacks.csv", "data/ShopProduct.csv", "data/Pass.csv", "data/VipTiers.csv", "09_monetization/*"]}
-  - {id: "10", skill: simulator,       stage: D, approval: true,
+  - {id: "10", skill: simulator,       stage: D, approval: true, inner_parallel: profiles, after: ["09"],
      reads: ["data/*.csv", "06_formulas/rules_ref.py"],
+     reads_exclude: ["data/MissionInfo.csv", "data/EventInfo.csv"],
      writes: ["sim/*"]}
-  - {id: "11", skill: player-journey,  stage: D,
+  - {id: "11", skill: player-journey,  stage: D, after: ["10"],
      reads: ["sim/out/*", "data/ContentsOpen.csv", "data/IAPPacks.csv", "02_story/dialog.csv"],
      writes: ["journey/*"]}
-  - {id: "12", skill: liveops,         stage: E,
+  - {id: "12", skill: liveops,         stage: E, after: ["11"],
      reads: ["08_economy/*", "data/Pass.csv", "journey/journey.md"],
      writes: ["ops/LiveOpsCalendar.csv", "ops/liveops.md", "data/MissionInfo.csv", "data/EventInfo.csv"]}
-  - {id: "13", skill: analytics,       stage: E,
-     reads: ["journey/*", "data/*.csv"],
+  - {id: "13", skill: analytics,       stage: E, after: ["11"],
+     reads: ["journey/*", "sim/out/milestones.csv", "data/ContentsOpen.csv", "data/IAPPacks.csv", "data/AdPlacement.csv",
+             "data/Sources.csv", "data/Sinks.csv", "data/Define.csv"],
      writes: ["ops/kpi.md", "ops/events.csv", "ops/remote_config.csv", "ops/ab_tests.md"]}
-  - {id: "14", skill: art-audio-brief, stage: E,
-     reads: ["01_vision/answers.yaml", "02_story/*", "data/*.csv"],
+  - {id: "14", skill: art-audio-brief, stage: E, after: ["04", "05"],
+     reads: ["01_vision/answers.yaml", "02_story/*", "data/Weapon.csv", "data/Grade.csv", "data/Effect.csv",
+             "data/HeroAxis.csv", "data/Pet*.csv", "data/Skin*.csv"],
      writes: ["art/*"]}
-  - {id: "15", skill: design-review,   stage: F,
-     reads: ["**/*"],
+  - {id: "15", skill: design-review,   stage: F, inner_parallel: checks, after: ["12", "13", "14"],
+     reads: ["**/*"], reads_exclude: ["gdd/*", "exports/*", "handoff/*", "decisions/*"],
      writes: ["review/review.md"]}
-  - {id: "16", skill: gdd-compile,     stage: F,
-     reads: ["**/*"],
+  - {id: "16", skill: gdd-compile,     stage: F, inner_parallel: tabs, after: ["15"],
+     reads: ["**/*"], reads_exclude: ["handoff/*", "decisions/*"],
      writes: ["gdd/*", "exports/*"]}
-  - {id: "17", skill: harness-handoff, stage: F, approval: true,
+  - {id: "17", skill: harness-handoff, stage: F, approval: true, after: ["16"],
      reads: ["gdd/*", "data/*.csv", "06_formulas/*"],
      writes: ["handoff/*"]}

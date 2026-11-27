@@ -14,7 +14,7 @@ Khi có `$REF`:
 
 1. Đọc `$REF/ref.yaml` (bản kê). `python3 $ROOT/scripts/ref.py show` in tóm tắt.
 2. Đọc file `rules` của bộ (quy tắc riêng: thứ tự nguồn, cách ghi nguồn, nhãn tin cậy). Nó bổ sung cho file này.
-3. Mỗi skill đọc `$REF/<notes_dir>/<skill>.md` nếu có (`ref.py note <skill>` in đường dẫn). Ghi chú đó cụ thể hơn SKILL.md (file nguồn, số giữ nguyên, cột cần chép); chỗ hai bên khác nhau, theo ghi chú.
+3. Mỗi skill đọc `$REF/<notes_dir>/<skill>.md` nếu có (`ref.py note <skill>` in đường dẫn). Về **dữ liệu của game mẫu** (file nguồn, số giữ nguyên, cột cần chép, luật cơ chế), ghi chú thắng SKILL.md. Về **quy trình** (thứ tự bước, file được ghi, nháp decisions, chế độ chạy song song, cổng), SKILL.md và file này thắng.
 4. Mức bám theo `reference.strictness` trong `$D/01_vision/answers.yaml`:
    - **Giữ nguyên**: công thức và hằng số lấy nguyên từ bộ, không làm tròn, đổi tỉ lệ hay "cải tiến". Muốn đổi thì ghi D-entry đề xuất và hỏi người dùng.
    - **Giữ khung**: giữ cấu trúc công thức và bảng; được chỉnh số, mỗi số chỉnh có D-entry.
@@ -61,3 +61,23 @@ Dùng nhãn của bộ tham chiếu nếu bộ có. Mặc định: ✅ đã đ�
 ## 8. Nhật ký quyết định
 
 `$D/decisions.md` có hai phần: "PROPOSED chờ duyệt" (đầu file) và "D-entry" (đánh số D-001, D-002...). Mỗi D-entry: ngày, skill, quyết định, lý do, nguồn, ai duyệt.
+
+**Skill không ghi thẳng vào `decisions.md`.** Mọi chỗ SKILL.md nói "ghi vào decisions.md" nghĩa là ghi vào nháp `$D/decisions/<skill>.md` theo mẫu `$D/decisions/_mau.md.txt`:
+
+```markdown
+## PROPOSED
+| Hằng / quy tắc | Giá trị đề xuất | Lý do | Giá trị thật có thể nằm ở | Skill |
+| crit_chance | 5% | chưa có nguồn | - | arsenal |
+## D
+- 2026-11-27 · arsenal · giữ 13 bậc · theo bộ tham chiếu · <nguồn> · chờ duyệt
+```
+
+D-entry trong nháp không ghi số. `studio_state.py done <skill>` gộp nháp của bước đó vào `decisions.md` (có khoá file), đánh số D-xxx tiếp theo, rồi chuyển nháp vào `decisions/merged/`. Nhờ vậy nhiều bước chạy song song không ghi đè hay trùng số của nhau.
+
+## 9. Chạy song song
+
+Khi skill chạy như một subagent (skill 00 giao ở chế độ `parallel` hoặc `max`):
+
+- Không hỏi người dùng. Gặp chỗ cần người dùng quyết định: chọn lựa chọn đề xuất, ghi D-entry "chờ duyệt", và nêu trong báo cáo cuối.
+- Chỉ ghi các file trong `writes` của bước mình (`pipeline.yaml`) và nháp `decisions/<skill>.md`. Không sửa file của bước khác; thấy cần sửa thì nêu trong báo cáo.
+- Xong thì chạy `studio_state.py done <skill>` và trả về báo cáo 5–10 dòng: file đã ghi, số PROPOSED mới, rủi ro, việc cần người dùng.

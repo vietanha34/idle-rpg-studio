@@ -17,9 +17,11 @@ Model phải có:
   metrics(state, cfg)            -> dict    số đo ghi vào timeline (n, dps, money...)
   milestones(state, cfg)         -> dict tên mốc -> bool đã đạt
 
-Chạy:  python3 sim_core.py --model default_model.py --profiles profiles.yaml --days 30 --out out/
+Chạy:  python3 sim_core.py --model default_model.py --profiles profiles.yaml --days 30 --out out/ [--jobs N]
+Mỗi hồ sơ chạy trong một tiến trình riêng (--jobs, mặc định = số CPU, tối đa số hồ sơ); kết quả giống chạy tuần tự.
 """
 import argparse
+import concurrent.futures as cf
 import csv
 import importlib.util
 import json
@@ -71,6 +73,11 @@ def run_profile(model, cfg, prof, days):
     return log, timeline, reached
 
 
+def _worker(model_path, cfg, name, prof, days):
+    """Chạy một hồ sơ trong tiến trình con: nạp model mới để state toàn cục (cache) không dùng chung."""
+    return name, run_profile(load_model(model_path), cfg, prof, days)
+
+
 def stuck_points(log, timeline, cfg):
     """Điểm kẹt theo ngưỡng cảnh báo (references/handbook.md): khoảng giữa hai lần mua tăng quá ×3 trong 1 giờ chơi,
     hoặc n (vị trí) không tăng trong `stall_minutes` phút chơi."""
@@ -102,6 +109,7 @@ def main():
     ap.add_argument("--config", help="yaml: hằng số, đường dẫn CSV, mục tiêu mốc")
     ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--out", default="out")
+    ap.add_argument("--jobs", type=int, default=0, help="số tiến trình; 1 = tuần tự")
     ap.add_argument("--ref", help="thư mục/zip bộ tham chiếu; mặc định theo IDLE_REF hoặc design/.ref")
     a = ap.parse_args()
     model = load_model(a.model)
@@ -120,8 +128,15 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     targets = cfg.get("targets", {})
     ms_rows, stuck_rows, summary = [], [], {}
+    jobs = min(a.jobs or os.cpu_count() or 1, len(profiles))
+    if jobs > 1:
+        with cf.ProcessPoolExecutor(max_workers=jobs) as ex:
+            futs = [ex.submit(_worker, os.path.abspath(a.model), cfg, n, p, a.days) for n, p in profiles.items()]
+            results = dict(f.result() for f in futs)
+    else:
+        results = {n: run_profile(model, cfg, p, a.days) for n, p in profiles.items()}
     for name, prof in profiles.items():
-        log, timeline, reached = run_profile(model, cfg, prof, a.days)
+        log, timeline, reached = results[name]
         with open(os.path.join(a.out, f"timeline_{name}.csv"), "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(timeline[0].keys()))
             w.writeheader(); w.writerows(timeline)

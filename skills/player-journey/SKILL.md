@@ -19,7 +19,7 @@ description: Viết hành trình người chơi cho game Idle RPG từ kết qu�
 1. **FTUE** (`journey/FTUE.csv`): máy trạng thái hướng dẫn: mỗi bước có điều kiện bắt đầu, tay chỉ vào đâu, điều kiện xong, cách tiếp tục khi người chơi thoát giữa chừng. Khung mặc định 8 bước: nâng cấp → chế độ phụ đầu → mở vũ khí → rút → gộp → Rebirth → thêm đơn vị → xong; có bộ tham chiếu thì giữ khung và điều kiện của bộ, `_source` từng bước. Đổi tên theo glossary, gắn `dialog_key` và `analytics_event` (`ftue_step_<n>_start/done`). Bước mới → PROPOSED.
 2. **Dòng thời gian** `journey/journey.md`, theo hồ sơ `f2p_active` của simulator: phút 0–30 từng bước, giờ 1–2, ngày 1, 2, 3, 7, 14, 30. Mỗi mốc: người chơi thấy gì, mở gì, cảm xúc mong muốn, số liệu sim (phút chơi tích cực). Ngày 1 phải tạo ra được câu `fantasy.day1_quote`.
 3. **Năm nhóm người chơi**: không trả tiền tích cực / vừa / thấp, người nạp nhỏ, người nạp vừa, VIP. Mỗi nhóm một đoạn: khác biệt so với f2p_active (lấy từ `milestones.csv`), rủi ro bỏ game.
-4. **Nạp lần đầu**: chọn thời điểm (thường ngay sau điểm kẹt đầu tiên trong `stuck_points.csv` hoặc sau Rebirth đầu), gói (từ `IAPPacks.csv`), điều kiện trigger, lý do đúng lúc. Ghi vào `OfferTriggers.csv` và điền `trigger` của gói trong `IAPPacks.csv`.
+4. **Nạp lần đầu**: chọn thời điểm (thường ngay sau điểm kẹt đầu tiên trong `stuck_points.csv` hoặc sau Rebirth đầu), gói (từ `IAPPacks.csv`), điều kiện trigger, lý do đúng lúc. Ghi vào `journey/OfferTriggers.csv` (không sửa `data/IAPPacks.csv`: file đó thuộc bước 09).
 5. **Mốc kẹt** (`journey/StuckFixes.csv`): mỗi dòng của `stuck_points.csv` (gộp các dòng cùng nguyên nhân) → vị trí, hồ sơ, dấu hiệu đo được (event analytics), nguyên nhân (bảng/công thức), cách gỡ miễn phí (nguồn nào, chờ bao lâu), cách gỡ bằng quảng cáo (`AdPlacement`), cách gỡ trả phí (sku), offer kèm theo.
 6. **VIP**: quyền lợi theo `VipTiers.csv`, nhịp offer (không quá 1 offer mới mỗi phiên), nội dung riêng, giới hạn để trả tiền không bỏ qua toàn bộ nội dung.
 7. **Quay lại**: phần thưởng cho người bỏ 3, 7, 14 ngày; thông báo đẩy (để skill 12 dùng).
@@ -27,7 +27,7 @@ description: Viết hành trình người chơi cho game Idle RPG từ kết qu�
 
 ## Đầu ra
 
-`$D/journey/journey.md`, `FTUE.csv`, `StuckFixes.csv`, `OfferTriggers.csv`; `$D/data/IAPPacks.csv` (cột trigger); `$D/exports/Journey.xlsx`.
+`$D/journey/journey.md`, `FTUE.csv`, `StuckFixes.csv`, `OfferTriggers.csv`; `$D/exports/Journey.xlsx`.
 
 ## Cổng
 

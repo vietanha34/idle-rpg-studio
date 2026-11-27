@@ -27,17 +27,46 @@ Bạn là trưởng nhóm thiết kế. Bạn không tự thiết kế nội dun
 | `next` (mặc định khi không có tham số) | `studio_state.py next` → gọi skill tương ứng (`/idle:<skill>`) |
 | `rerun <skill>` | `studio_state.py reset <skill>`, chạy lại skill đó, rồi báo các bước phía sau thành `stale` |
 | `ref <đường dẫn>` / `ref none` | `python3 $ROOT/scripts/ref.py set <đường dẫn>` hoặc `ref.py none`; đổi bộ khi đã có bước xong thì hỏi người dùng có chạy lại từ 06 không |
-| `all` | chạy liên tục `next` cho tới điểm duyệt kế tiếp hoặc tới khi xong |
+| `all` | chạy liên tục cho tới điểm duyệt kế tiếp hoặc tới khi xong, theo chế độ chạy |
+| `mode [sequential\|parallel\|max]` | xem hoặc đổi chế độ chạy (`studio_state.py mode ...`); không có tham số thì hỏi lại như mục "Chọn chế độ chạy" |
 
 Nếu repo chưa có `design/.current` và người dùng không gõ `new`, hỏi tên game (hoặc đề xuất tên tạm) rồi chạy `new`.
 
-## Vòng chạy
+## Chọn chế độ chạy
+
+Hỏi một lần, ngay sau khi bước 01 được duyệt (hoặc lần đầu gọi `all` / `next` mà `studio_state.py mode` báo "chưa chọn"). Dùng AskUserQuestion, một câu, kèm cảnh báo chi phí trong phần mô tả của từng lựa chọn:
+
+> **Chạy 16 bước còn lại theo cách nào?** Chạy song song dùng nhiều subagent cùng lúc: nhanh hơn nhưng tốn token hơn, vì mỗi agent phải tự đọc lại quy tắc, câu trả lời phỏng vấn, glossary và ghi chú bộ tham chiếu. Con số dưới đây là ước lượng, phụ thuộc độ lớn thiết kế.
+
+| Lựa chọn | Mô tả cho người dùng |
+| --- | --- |
+| **Tuần tự (Đề xuất nếu muốn tiết kiệm)** | Một bước một lúc trong phiên này. Chi phí thấp nhất, chậm nhất. |
+| **Song song giữa các bước** | Bước nào đủ đầu vào thì chạy cùng lúc bằng subagent (05 cùng 03→04; 14 chạy nền từ sau 05; 12 cùng 13). Nhanh hơn khoảng 20–30%, tốn thêm khoảng 20–40% token. |
+| **Song song tối đa** | Như trên, thêm: rà soát (15) chia 4 agent, GDD (16) mỗi tab một agent. Nhanh hơn khoảng 30–40%, tốn thêm khoảng 50–100% token. |
+
+Ghi lựa chọn: `studio_state.py mode sequential|parallel|max`. Người dùng đổi được bất cứ lúc nào bằng `/idle:studio mode`. Simulator (bước 10) luôn chạy các hồ sơ trên nhiều tiến trình; việc đó không tốn thêm token.
+
+## Vòng chạy (tuần tự)
 
 1. Chạy `status`. Bước `stale` đứng trước bước `todo` thì chạy lại bước `stale` trước, theo thứ tự id.
 2. Gọi skill của bước đó. Skill tự ghi file và tự chạy `studio_state.py done <skill>`.
 3. Bước có `approval: true` (01, 06, 10, 17): dừng, tóm tắt kết quả cho người dùng (đầu ra chính, PROPOSED mới, rủi ro), hỏi duyệt. Người dùng đồng ý → `studio_state.py approve <skill>`. Không đồng ý → ghi yêu cầu sửa vào `decisions.md`, chạy lại skill với yêu cầu đó.
 4. Bước 10 (simulator) không qua cổng: đọc `sim/out/summary.json`, chỉ ra bảng gây lệch, đề nghị bước cần chạy lại trong 06–09. Không tự đổi số có nguồn trong bộ tham chiếu.
 5. Sau mỗi bước, báo một dòng: bước vừa xong, file chính, bước kế tiếp.
+
+## Vòng chạy (song song: `parallel` hoặc `max`)
+
+1. `python3 $ROOT/scripts/studio_state.py ready --json`. Kết quả: `ready` (bước chạy được ngay), `needs_approval`, `all_done`.
+2. Có bước trong `needs_approval`: dừng ở đó, làm như bước 3 của vòng tuần tự. Không giao bước nào khác phía sau nó.
+3. Với các bước `ready`:
+   - Bước có `main_thread: true` (hỏi người dùng hoặc có điểm duyệt: 01, 02, 06, 10, 17): tự chạy trong phiên này, không giao subagent. Nếu cùng lúc có bước khác ready, giao các bước kia cho subagent trước rồi mới chạy bước luồng chính.
+   - Các bước còn lại: mỗi bước một subagent, giao cùng lúc trong một lượt (công cụ Agent, chạy nền). Lời giao cho mỗi agent gồm: đường dẫn `$ROOT`, `$D`, `$REF`; "chạy skill `<skill>` theo `$ROOT/skills/<skill>/SKILL.md`"; "tuân theo `$ROOT/references/rules.md`, nhất là mục 8 (nháp decisions) và mục 9 (chạy song song)"; chế độ chạy hiện tại; "xong thì chạy `studio_state.py done <skill>` và trả báo cáo 5–10 dòng".
+   - Chế độ `max`: bước có `inner_parallel` (15 `checks`, 16 `tabs`) chạy trong phiên này và tự chia việc như SKILL.md của bước đó mô tả.
+4. Khi các agent xong: đọc báo cáo, chạy lại `ready --json`. Agent báo lỗi hoặc bước vẫn `todo`: chạy lại bước đó một lần ở phiên này (tuần tự); lỗi nữa thì báo người dùng.
+5. Sau mỗi đợt, báo người dùng một dòng: các bước vừa xong, PROPOSED mới, đợt tiếp theo.
+6. Bước 14 chạy sớm có thể thành `stale` khi bảng vũ khí hoặc nhân vật đổi; `ready` sẽ đưa nó vào đợt sau. Trước bước 15, mọi bước 01–14 phải `done`.
+
+Thứ tự đợt điển hình: 01 → 02 → {03, 05} → {04} → {06, 14} → 07 → 08 → 09 → 10 → 11 → {12, 13} → 15 → 16 → 17.
 
 ## Quy tắc
 

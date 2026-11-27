@@ -15,7 +15,10 @@ description: Ghép toàn bộ thiết kế game Idle RPG thành GDD đầy đủ
 
 1. Kiểm `review/review.md` không còn mục **Chặn**; còn thì dừng và báo.
 2. Chạy `python3 $ROOT/scripts/export_xlsx.py --all-in-one` để có `exports/GameData.xlsx` và từng workbook.
-3. Viết từng tab theo `gdd_outline.md` vào `$D/gdd/NN_<tên>.md`. Quy tắc viết:
+3. Viết từng tab theo `gdd_outline.md` vào `$D/gdd/NN_<tên>.md`.
+   - Chế độ chạy `max` và được phép dùng subagent: giao mỗi tab 01–13 cho một agent (tối đa 5 agent một đợt). Mỗi agent nhận: tên file tab, dòng nguồn của tab trong `gdd_outline.md`, quy tắc viết dưới đây, `rules.md`, `glossary.yaml`; chỉ ghi đúng file tab của mình. Bạn viết tab 00 sau cùng (cần tóm tắt các tab khác), rồi đọc lướt cả bộ để sửa chỗ lệch giọng hoặc lệch số.
+   - Chế độ khác: tự viết lần lượt.
+   Quy tắc viết:
    - Câu đầu mỗi tab là kết luận (con số, quyết định), không mở bằng "Tài liệu này…".
    - Bảng nhỏ (≤ 15 dòng) đưa thẳng vào; bảng lớn tóm tắt + trỏ tới sheet trong `GameData.xlsx`.
    - Công thức dạng khối LaTeX, kèm nguồn (bộ tham chiếu hoặc PROPOSED) và nhãn tin cậy.

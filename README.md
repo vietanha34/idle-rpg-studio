@@ -28,6 +28,16 @@ Mở Claude Code ở repo của game mới (hoặc một thư mục trống), r�
 /idle:studio rerun arsenal         # chạy lại một bước
 ```
 
+Lần đầu chạy `all`, studio hỏi **chế độ chạy** (đổi lại bằng `/idle:studio mode`):
+
+| Chế độ | Cách chạy | Ước lượng |
+| --- | --- | --- |
+| `sequential` | một bước một lúc | rẻ nhất, chậm nhất |
+| `parallel` | bước nào đủ đầu vào thì chạy cùng lúc bằng subagent: {03, 05} → 04 → {06, 14} … {12, 13} | nhanh hơn ~20–30%, tốn thêm ~20–40% token |
+| `max` | như `parallel`, thêm rà soát chia 4 agent và GDD mỗi tab một agent | nhanh hơn ~30–40%, tốn thêm ~50–100% token |
+
+Bước hỏi người dùng hoặc có điểm duyệt (01, 02, 06, 10, 17) luôn chạy ở phiên chính. Simulator luôn chạy các hồ sơ trên nhiều tiến trình (không tốn token). Phụ thuộc giữa các bước nằm trong `references/pipeline.yaml` (`after`).
+
 Mỗi skill cũng gọi riêng được: `/idle:interview`, `/idle:arsenal`, `/idle:simulator`...
 
 ## 18 skill
@@ -91,7 +101,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 | Script | Việc |
 | --- | --- |
-| `studio_state.py` | init / status / next / done / approve / reset; hash đầu vào để biết bước lỗi thời |
+| `studio_state.py` | init / status / next / ready / mode / done / approve / reset / decisions; hash đầu vào để biết bước lỗi thời; khoá file để nhiều agent ghi cùng lúc; gộp nháp `decisions/<skill>.md` |
 | `validate.py` | kiểm CSV theo `templates/schemas.yaml`: cột, kiểu, khoảng, khóa, khóa ngoại, tỉ lệ gacha |
 | `export_xlsx.py` | CSV → `exports/*.xlsx` (dòng đề xuất chưa chốt tô vàng); `--all-in-one` ra `GameData.xlsx` |
 | `import_xlsx.py` | Excel đã sửa → CSV, in khác biệt trước khi `--write` |
@@ -112,6 +122,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.4.0**: chạy song song bằng subagent (chế độ `parallel`, `max`, có cảnh báo chi phí khi bắt đầu); `pipeline.yaml` có `after`; `studio_state.py ready`, `mode`, khoá file, nháp decisions theo bước; simulator chạy các hồ sơ song song.
 - **0.3.0**: tách dữ liệu tham chiếu khỏi plugin; skill đọc bộ tham chiếu qua `ref.yaml` (`scripts/ref.py`); phỏng vấn hỏi bộ tham chiếu ngay câu đầu.
 - **0.2.0**: phỏng vấn sâu hơn, vòng 0 hỏi riêng từng mục chuẩn studio, thêm câu con, lý do hỏi, chế độ Hỏi sâu / Hỏi nhanh.
 - **0.1.0**: bản đầu, 18 skill.

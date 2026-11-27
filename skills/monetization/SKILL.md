@@ -16,7 +16,7 @@ description: Thiết kế gói IAP, shop, battle pass, cấp VIP, thang giá the
 ## Các bước
 
 1. **Thang giá**: các bậc giá USD chuẩn của store ($0,99, $1,99, $4,99, $9,99, $19,99, $49,99, $99,99; có bộ tham chiếu thì dùng đúng thang của bộ). Tiền cứng mỗi đô ở gói cơ sở = mốc so sánh.
-2. **Gói** (`data/IAPPacks.csv`): mỗi gói: sku (`<game>.<loại>.<giá>`), nội dung, giá trị quy đô (`value_usd_equiv`), `value_per_usd` so với gói cơ sở, trigger, giới hạn mua, phân khúc. Bắt buộc có: gói nạp lần đầu (`monetization.first_purchase`), bỏ quảng cáo nếu `monetization.remove_ads` ≠ không (gói mỏ neo), gói nhân phần thưởng Rebirth ×2/×3/×5 (giới hạn ngày), step-up, gói theo mốc kẹt (để trống `trigger`, skill 11 điền), gói tháng nếu `monetization.subscription` = có.
+2. **Gói** (`data/IAPPacks.csv`): mỗi gói: sku (`<game>.<loại>.<giá>`), nội dung, giá trị quy đô (`value_usd_equiv`), `value_per_usd` so với gói cơ sở, trigger, giới hạn mua, phân khúc. Bắt buộc có: gói nạp lần đầu (`monetization.first_purchase`), bỏ quảng cáo nếu `monetization.remove_ads` ≠ không (gói mỏ neo), gói nhân phần thưởng Rebirth ×2/×3/×5 (giới hạn ngày), step-up, gói theo mốc kẹt (`trigger` ghi chung chung; điều kiện cụ thể do skill 11 viết trong `journey/OfferTriggers.csv`), gói tháng nếu `monetization.subscription` = có.
 3. **Shop** (`data/ShopProduct.csv`): danh mục sản phẩm theo tiền tệ của game; có bộ tham chiếu thì chép cấu trúc của bộ, `_source` từng dòng.
 4. **Pass** (`data/Pass.csv`): độ dài mùa, XP mỗi level, số level, phần thưởng free/premium.
 5. **VIP** (`data/VipTiers.csv`): ngưỡng chi tiêu và quyền lợi; giới hạn: không gói nào cho bỏ qua toàn bộ nội dung (theo `monetization.pressure`).

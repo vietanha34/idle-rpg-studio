@@ -3,32 +3,46 @@
 
   studio_state.py init <slug> [--repo .]          tạo design/<slug>/ từ templates, đặt làm game hiện tại
   studio_state.py status [--design D]             bảng trạng thái 17 bước, bước lỗi thời, bước kế tiếp
-  studio_state.py next [--design D]               in id + skill của bước kế tiếp cần chạy
+  studio_state.py next [--design D]               in id + skill của bước kế tiếp cần chạy (chế độ tuần tự)
+  studio_state.py ready [--design D] [--json]     các bước chạy được ngay (phụ thuộc đã xong), để chạy song song
+  studio_state.py mode [sequential|parallel|max]  xem hoặc đặt chế độ chạy (ghi vào state.json)
   studio_state.py done <skill> [--design D]       ghi hash đầu vào/đầu ra sau khi skill xong
   studio_state.py approve <skill> [--design D]    ghi người dùng đã duyệt (điểm duyệt)
   studio_state.py reset <skill> [--design D]      đánh dấu bước (và mọi bước sau phụ thuộc) cần chạy lại
+  studio_state.py decisions [--design D]          gộp mọi nháp decisions/<skill>.md vào decisions.md
+
+Ghi state.json và decisions.md đều đi qua khoá file (design/<slug>/.lock) để nhiều agent chạy cùng lúc không ghi đè nhau.
+`done <skill>` tự gộp nháp decisions/<skill>.md của bước đó.
 
 Không có --design thì đọc design/.current trong thư mục hiện tại.
 """
 import argparse
+import contextlib
 import datetime as dt
 import fnmatch
 import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 
 import yaml
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIPELINE = os.path.join(ROOT, "references", "pipeline.yaml")
 TEMPLATE = os.path.join(ROOT, "templates", "design")
 SUBDIRS = ["01_vision", "02_story", "03_loop", "04_heroes", "05_arsenal", "06_formulas", "07_progression",
            "08_economy", "09_monetization", "data", "sim/out", "journey", "ops", "art", "review", "gdd",
-           "exports", "handoff"]
-IGNORE = {"state.json"}
+           "exports", "handoff", "decisions"]
+MODES = ("sequential", "parallel", "max")
+IGNORE = {"state.json", "state.json.tmp", ".lock"}
 
 
 def load_steps():
@@ -71,6 +85,24 @@ def digest(d, rels):
     return h.hexdigest()[:16]
 
 
+@contextlib.contextmanager
+def locked(d):
+    """Khoá độc quyền cho thao tác đọc-sửa-ghi state.json / decisions.md."""
+    f = open(os.path.join(d, ".lock"), "a+")
+    try:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+    finally:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_UN)
+        f.close()
+
+
+def reads_of(s):
+    return s["reads"], list(s["writes"]) + list(s.get("reads_exclude") or [])
+
+
 def load_state(d):
     p = os.path.join(d, "state.json")
     if not os.path.exists(p):
@@ -81,8 +113,10 @@ def load_state(d):
 
 def save_state(d, st):
     st["updated"] = now()
-    with open(os.path.join(d, "state.json"), "w", encoding="utf-8") as f:
+    tmp = os.path.join(d, "state.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, os.path.join(d, "state.json"))
 
 
 def step_by_skill(steps, skill):
@@ -100,7 +134,7 @@ def evaluate(d, st, steps):
         if rec.get("status") != "done":
             res[s["skill"]] = ("todo", "")
             continue
-        ins = files_for(d, s["reads"], exclude=s["writes"])
+        ins = files_for(d, *reads_of(s))
         if digest(d, ins) != rec.get("input_hash"):
             res[s["skill"]] = ("stale", "đầu vào đã đổi")
             continue
@@ -126,6 +160,8 @@ def cmd_init(a):
         dst = os.path.join(d, name)
         if not os.path.exists(dst):
             shutil.copy(os.path.join(TEMPLATE, name), dst)
+    with open(os.path.join(d, "decisions", "_mau.md.txt"), "w", encoding="utf-8") as f:
+        f.write(DRAFT_HINT)
     st = {"slug": a.slug, "created": now(), "plugin_root": ROOT, "steps": {}}
     save_state(d, st)
     with open(os.path.join(a.repo, "design", ".current"), "w", encoding="utf-8") as f:
@@ -144,6 +180,9 @@ def cmd_status(a):
         print(f" {icon[status]} {s['id']} {s['stage']} {s['skill']:<16} {status:<15} {note}")
     nxt = next_step(ev, steps)
     print("Bước kế tiếp:", f"{nxt['id']} {nxt['skill']}" if nxt else "không còn, mọi bước đã xong")
+    rd = ready_steps(ev, steps)
+    print(f"Chế độ chạy: {st.get('run_mode', 'chưa chọn')}. Chạy được ngay:",
+          ", ".join(f"{s['id']} {s['skill']}" for s in rd) or "-")
 
 
 def next_step(ev, steps):
@@ -151,6 +190,121 @@ def next_step(ev, steps):
         if ev[s["skill"]][0] != "done":
             return s
     return None
+
+
+def ready_steps(ev, steps):
+    """Bước chạy được ngay: chưa xong (todo/stale) và mọi bước trong `after` đã `done`.
+    Bước chờ duyệt (needs_approval) chặn mọi bước phía sau nó."""
+    by_id = {s["id"]: s for s in steps}
+    out = []
+    for s in steps:
+        if ev[s["skill"]][0] not in ("todo", "stale"):
+            continue
+        if all(ev[by_id[x]["skill"]][0] == "done" for x in s.get("after", [])):
+            out.append(s)
+    return out
+
+
+def cmd_ready(a):
+    d = resolve_design(a.design)
+    st, steps = load_state(d), load_steps()
+    ev = evaluate(d, st, steps)
+    rd = ready_steps(ev, steps)
+    waiting = [s for s in steps if ev[s["skill"]][0] == "needs_approval"]
+    if a.json:
+        print(json.dumps({"mode": st.get("run_mode", "sequential"),
+                          "ready": [{"id": s["id"], "skill": s["skill"], "status": ev[s["skill"]][0],
+                                     "main_thread": bool(s.get("ask_user") or s.get("approval")),
+                                     "inner_parallel": s.get("inner_parallel")} for s in rd],
+                          "needs_approval": [s["skill"] for s in waiting],
+                          "all_done": all(v[0] == "done" for v in ev.values())}, ensure_ascii=False))
+        return
+    for s in waiting:
+        print(f"? {s['id']} {s['skill']} chờ duyệt")
+    for s in rd:
+        tag = " [luồng chính]" if s.get("ask_user") or s.get("approval") else ""
+        print(f"{s['id']} {s['skill']}{tag}")
+    if not rd and not waiting:
+        print("done" if all(v[0] == "done" for v in ev.values()) else "không có bước nào sẵn sàng")
+
+
+def cmd_mode(a):
+    d = resolve_design(a.design)
+    with locked(d):
+        st = load_state(d)
+        if a.value:
+            st["run_mode"] = a.value
+            save_state(d, st)
+    print(st.get("run_mode", "chưa chọn (mặc định sequential)"))
+
+
+DRAFT_HINT = """<!-- Nháp quyết định của một bước. `studio_state.py done <skill>` gộp vào decisions.md rồi chuyển file vào decisions/merged/.
+## PROPOSED
+| Hằng / quy tắc | Giá trị đề xuất | Lý do | Giá trị thật có thể nằm ở | Skill |
+## D
+- YYYY-MM-DD · skill · quyết định · lý do · nguồn · duyệt bởi
+-->
+"""
+
+
+def merge_decisions(d, only=None):
+    """Gộp nháp decisions/<skill>.md vào decisions.md: dòng bảng của mục PROPOSED chèn vào bảng PROPOSED,
+    dòng '- ' của mục D đánh số D-xxx tiếp theo. Gọi khi đang giữ khoá."""
+    ddir = os.path.join(d, "decisions")
+    if not os.path.isdir(ddir):
+        return 0, 0
+    main = os.path.join(d, "decisions.md")
+    text = open(main, encoding="utf-8").read() if os.path.exists(main) else "# Nhật ký quyết định\n\n## PROPOSED chờ duyệt\n\n## D-entry\n"
+    nums = [int(x) for x in re.findall(r"^- D-(\d{3,})", re.sub(r"<!--.*?-->", "", text, flags=re.S), flags=re.M)]
+    nxt = max(nums, default=0) + 1
+    n_p = n_d = 0
+    for fn in sorted(os.listdir(ddir)):
+        if not fn.endswith(".md") or (only and fn != only + ".md"):
+            continue
+        sec, props, ds = None, [], []
+        for line in open(os.path.join(ddir, fn), encoding="utf-8"):
+            t = line.rstrip("\n")
+            if t.startswith("<!--") or t.startswith("-->"):
+                continue
+            if t.startswith("## "):
+                sec = "P" if "PROPOSED" in t.upper() else "D"
+                continue
+            if sec == "P" and t.startswith("|") and not set(t) <= set("|- :") and "Hằng / quy tắc" not in t:
+                props.append(t)
+            elif sec == "D" and t.startswith("- "):
+                ds.append(f"- D-{nxt:03d} · {t[2:].strip()}")
+                nxt += 1
+        if props:
+            lines = text.split("\n")
+            i = next((k for k, x in enumerate(lines) if x.startswith("## PROPOSED")), None)
+            if i is None:
+                lines += ["", "## PROPOSED chờ duyệt", ""]
+                i = len(lines) - 2
+            j = i + 1
+            while j < len(lines) and not lines[j].startswith("## "):
+                j += 1
+            while j > i + 1 and lines[j - 1].strip() == "":
+                j -= 1
+            lines[j:j] = props
+            text = "\n".join(lines)
+        if ds:
+            text = text.rstrip("\n") + "\n" + "\n".join(ds) + "\n"
+        n_p, n_d = n_p + len(props), n_d + len(ds)
+        os.makedirs(os.path.join(ddir, "merged"), exist_ok=True)
+        dst, k = os.path.join(ddir, "merged", f"{now().replace(':', '')}_{fn}"), 1
+        while os.path.exists(dst):
+            dst, k = os.path.join(ddir, "merged", f"{now().replace(':', '')}_{k}_{fn}"), k + 1
+        os.replace(os.path.join(ddir, fn), dst)
+    with open(main, "w", encoding="utf-8") as f:
+        f.write(text)
+    return n_p, n_d
+
+
+def cmd_decisions(a):
+    d = resolve_design(a.design)
+    with locked(d):
+        n_p, n_d = merge_decisions(d)
+    print(f"Gộp {n_p} PROPOSED, {n_d} D-entry vào decisions.md.")
 
 
 def cmd_next(a):
@@ -162,12 +316,18 @@ def cmd_next(a):
 
 def cmd_done(a):
     d = resolve_design(a.design)
+    with locked(d):
+        _done(d, a)
+
+
+def _done(d, a):
     st, steps = load_state(d), load_steps()
     s = step_by_skill(steps, a.skill)
     outs = files_for(d, s["writes"])
     if not outs:
         sys.exit(f"Skill {s['skill']} chưa ghi file nào khớp {s['writes']}.")
-    ins = files_for(d, s["reads"], exclude=s["writes"])
+    n_p, n_d = merge_decisions(d, only=s["skill"])
+    ins = files_for(d, *reads_of(s))
     prev = st["steps"].get(s["skill"], {})
     st["steps"][s["skill"]] = {
         "status": "done", "done_at": now(), "inputs": ins, "outputs": outs,
@@ -175,11 +335,17 @@ def cmd_done(a):
         "approved": prev.get("approved", False) and prev.get("output_hash") == digest(d, outs),
     }
     save_state(d, st)
-    print(f"{s['id']} {s['skill']}: ghi {len(outs)} file đầu ra, {len(ins)} file đầu vào.")
+    print(f"{s['id']} {s['skill']}: ghi {len(outs)} file đầu ra, {len(ins)} file đầu vào; "
+          f"gộp {n_p} PROPOSED, {n_d} D-entry.")
 
 
 def cmd_approve(a):
     d = resolve_design(a.design)
+    with locked(d):
+        _approve(d, a)
+
+
+def _approve(d, a):
     st, steps = load_state(d), load_steps()
     s = step_by_skill(steps, a.skill)
     rec = st["steps"].get(s["skill"])
@@ -192,6 +358,11 @@ def cmd_approve(a):
 
 def cmd_reset(a):
     d = resolve_design(a.design)
+    with locked(d):
+        _reset(d, a)
+
+
+def _reset(d, a):
     st, steps = load_state(d), load_steps()
     s = step_by_skill(steps, a.skill)
     st["steps"].pop(s["skill"], None)
@@ -203,13 +374,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init"); i.add_argument("slug"); i.add_argument("--repo", default=".")
-    for name in ("status", "next"):
+    for name in ("status", "next", "decisions"):
         x = sub.add_parser(name); x.add_argument("--design")
+    x = sub.add_parser("ready"); x.add_argument("--design"); x.add_argument("--json", action="store_true")
+    x = sub.add_parser("mode"); x.add_argument("value", nargs="?", choices=MODES); x.add_argument("--design")
     for name in ("done", "approve", "reset"):
         x = sub.add_parser(name); x.add_argument("skill"); x.add_argument("--design")
     a = p.parse_args()
-    {"init": cmd_init, "status": cmd_status, "next": cmd_next, "done": cmd_done,
-     "approve": cmd_approve, "reset": cmd_reset}[a.cmd](a)
+    {"init": cmd_init, "status": cmd_status, "next": cmd_next, "done": cmd_done, "ready": cmd_ready,
+     "mode": cmd_mode, "decisions": cmd_decisions, "approve": cmd_approve, "reset": cmd_reset}[a.cmd](a)
 
 
 if __name__ == "__main__":
