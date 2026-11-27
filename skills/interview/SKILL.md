@@ -15,36 +15,37 @@ Nếu `$D/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ hỏi l
 ## Các bước
 
 1. **Mở đầu**: hỏi một câu tự do "Kể ý tưởng game trong 1–3 câu" (nếu người dùng đã kể trong lời gọi thì bỏ qua). Từ câu trả lời, điền sẵn các trường suy ra được (ví dụ "mèo phi công bảo vệ hành tinh lạ" → `story.hero`, `fantasy.player_role`).
-2. **Bộ tham chiếu** (vòng `reference` của `interview.yaml`), trước mọi câu khác:
+2. **Kiểu game** (vòng `genre`): lựa chọn theo `label` trong `$ROOT/references/genres.yaml`. Ghi `gameplay.genre` = id của kiểu. Từ đây bỏ mọi câu nằm trong `skip_questions` của kiểu đó, và đọc ghi chú `notes` của kiểu (mục `## interview`). Không chắc kiểu nào thì chọn kiểu gần nhất và ghi D-entry.
+3. **Bộ tham chiếu** (vòng `reference` của `interview.yaml`), trước mọi câu khác:
    - `python3 $ROOT/scripts/ref.py show`. Đã có bộ: lựa chọn đầu là "Giữ bộ đang dùng: <name> (Đề xuất)".
    - Người dùng đưa đường dẫn (thư mục hoặc zip): chạy `python3 $ROOT/scripts/ref.py set <đường dẫn>` ở gốc repo game. Lỗi "Không thấy ref.yaml" thì báo và hỏi lại. Xong thì đọc `ref.yaml`, file `rules` và `ref.py note interview` của bộ.
    - Không dùng: `python3 $ROOT/scripts/ref.py none`; bỏ các câu con `reference.*`; ở các câu sau, bỏ lựa chọn "Theo bộ tham chiếu".
    - Hỏi tiếp `reference.strictness` và (chế độ sâu) `reference.borrow`.
-3. **Chọn độ sâu**: hỏi một câu "Hỏi sâu (Đề xuất, khoảng 75 câu, 15–20 lượt)" / "Hỏi nhanh (chỉ câu `depth: core`, khoảng 41 câu)". Câu `deep` bị bỏ ở chế độ nhanh vẫn ghi giá trị `default` vào answers.yaml và đánh dấu `_defaulted` trong `meta`.
-4. **Vòng 0 · Chuẩn studio, hỏi từng mục**: không gom thành một câu "Giữ chuẩn studio".
+4. **Chọn độ sâu**: hỏi một câu "Hỏi sâu (Đề xuất, khoảng 75 câu, 15–20 lượt)" / "Hỏi nhanh (chỉ câu `depth: core`, khoảng 41 câu)". Câu `deep` bị bỏ ở chế độ nhanh vẫn ghi giá trị `default` vào answers.yaml và đánh dấu `_defaulted` trong `meta`.
+5. **Vòng 0 · Chuẩn studio, hỏi từng mục**: không gom thành một câu "Giữ chuẩn studio".
    - Mỗi câu `studio: true` là một câu riêng; lựa chọn đầu là giá trị chuẩn, ghi "(Đề xuất)".
    - Hỏi theo `group` (nền tảng, offline/Fever, kiếm tiền phase 1, art, đội làm và MVP), mỗi lượt một nhóm, tối đa 4 câu.
    - Phần `description` của mỗi lựa chọn dùng `why` của câu để người dùng hiểu hệ quả.
    - Người dùng đổi khỏi chuẩn studio: ghi D-entry vào `decisions.md` (lý do, ảnh hưởng tới skill nào theo `used_by`).
-5. **Vòng 1–6** theo `interview.yaml`, cùng cách hỏi:
+6. **Vòng 1–6** theo `interview.yaml`, cùng cách hỏi:
    - Mỗi lượt là một `group` của một vòng, tối đa 4 câu (AskUserQuestion). Đầu lượt nói một dòng vòng này để làm gì.
    - Lựa chọn mặc định đặt đầu, ghi "(Đề xuất)"; luôn cho tự nhập. `multi: true` thì bật chọn nhiều.
    - Bỏ câu đã điền ở bước 1. Câu `default: ask` không có đề xuất thì đưa 2–3 gợi ý cụ thể theo ý tưởng của người dùng (ví dụ mèo phi công → "Mèo cam phi công tàu trinh sát, tự tin hơi lố").
    - **Câu con** (`follow_up`): ngay sau khi có câu trả lời của câu cha, nếu `when` khớp (hoặc `*`) thì đưa câu con vào lượt kế tiếp.
    - **Đào sâu câu tự do**: với mỗi câu trả lời tự nhập ngắn hơn 8 từ hoặc chung chung ("vui", "hay"), hỏi thêm đúng một câu "cụ thể hơn: ví dụ một khoảnh khắc trong game?" kèm 3 gợi ý.
    - Cuối mỗi vòng, tóm lại 2–3 dòng điều vừa chốt; người dùng sửa thì sửa ngay.
-6. **Dò mâu thuẫn**: sau vòng 6, tìm tối đa 3 chỗ mâu thuẫn (ví dụ phiên 2–5 phút nhưng muốn truyện nhiều lời thoại; áp lực kiếm tiền "nhẹ" nhưng muốn VIP mạnh) và hỏi lại.
-7. **Ghi `answers.yaml`**: đúng các `field` trong `interview.yaml` (dạng lồng nhau `fantasy: {player_role: ...}`), thêm `meta: {date, idea_text, depth, _defaulted: [...], studio_changed: [...]}`. Trường người dùng chọn mặc định vẫn ghi giá trị cụ thể.
-8. **Viết `brief.md`** (1 trang, tiếng Việt):
-   - Một câu fantasy; 3 trụ cột trải nghiệm; người chơi mục tiêu; phiên chơi tiêu biểu.
+7. **Dò mâu thuẫn**: sau vòng 6, tìm tối đa 3 chỗ mâu thuẫn (ví dụ phiên 2–5 phút nhưng muốn truyện nhiều lời thoại; áp lực kiếm tiền "nhẹ" nhưng muốn VIP mạnh) và hỏi lại.
+8. **Ghi `answers.yaml`**: đúng các `field` trong `interview.yaml` (dạng lồng nhau `fantasy: {player_role: ...}`), thêm `meta: {date, idea_text, depth, _defaulted: [...], studio_changed: [...]}`. Trường người dùng chọn mặc định vẫn ghi giá trị cụ thể.
+9. **Viết `brief.md`** (1 trang, tiếng Việt):
+   - Kiểu game (`gameplay.genre`) và một câu fantasy; 3 trụ cột trải nghiệm; người chơi mục tiêu; phiên chơi tiêu biểu.
    - Sáu khối (handbook): đại lượng sức mạnh dự kiến, kiểu đường cong (bám bộ tham chiếu nếu có), trục nhân vật, gacha, rebirth, bảng tách code.
    - Phạm vi phase 1 (`production.phase1_scope`) và những điều **không làm** (`production.phase1_out`, `fantasy.anti_goals`).
    - Bảng "lấy / tránh" từ `fantasy.references_take`; câu `fantasy.day1_quote` làm thước đo FTUE.
    - Mục "Bộ tham chiếu": tên bộ, mức bám, phần lấy (hoặc "không dùng: mọi số là đề xuất, simulator kiểm").
    - Mục "Khác chuẩn studio" nếu có.
    - Mục tiêu nhịp lấy từ handbook "Mục tiêu nhịp" (điều chỉnh theo `progression.rebirth_unlock`, `gameplay.session_minutes`).
-9. Đọc lại brief cho người dùng bằng 5–8 dòng, hỏi duyệt.
-10. Chạy `python3 $ROOT/scripts/studio_state.py done interview`. Người dùng duyệt → `studio_state.py approve interview`.
+10. Đọc lại brief cho người dùng bằng 5–8 dòng, hỏi duyệt.
+11. Chạy `python3 $ROOT/scripts/studio_state.py done interview`. Người dùng duyệt → `studio_state.py approve interview`.
 
 ## Đầu ra
 

@@ -1,0 +1,40 @@
+# Cấu hình simulator cho kiểu "cạn tài nguyên" (scripts/depletion_model.py). Đường dẫn tương đối với $D/sim/.
+# Mọi số là giá trị khởi điểm PROPOSED: skill 06/10 thay bằng số của game (Define.csv, formulas.md) và ghi nguồn.
+# rules_ref: ../06_formulas/rules_ref.py   # bật nếu muốn dùng hàm cùng tên trong rules_ref.py của game
+seed: 1
+draw_cost: 100                              # tiền cứng mỗi lượt rút dụng cụ
+daily_hard: [70, 200, 400, 600, 800, 1000, 1500]
+
+depletion:
+  nodes_per_zone: 20                        # số nút (cây, khối quặng) mỗi khu
+  hp_base: 15                               # độ bền nút đầu
+  node_hp_growth: 1.10                      # độ bền tăng mỗi nút trong khu
+  zone_hp_mult: 12                          # độ bền ×12 mỗi khu (tường)
+  value_base: 1.0                           # tài nguyên trên mỗi đơn vị độ bền
+  zone_value_mult: 2.0                      # giá trị ×2 mỗi khu
+  chop_base: 1.0                            # sức khai thác mỗi thợ, dụng cụ bậc 0
+  step_s: 30                                # sim chia nhỏ mỗi nút thành bước tối đa 30 s
+  node_delay_s: 0.5
+  zone_clear_hard: 100                      # tiền cứng khi hết một khu
+  upgrades:
+    Power:  {cost_base: 10, cost_growth: 1.35, gain: 1.08, milestone_every: 25, milestone_mult: 2.0}
+    Speed:  {cost_base: 25, cost_growth: 1.20, per_lv: 0.02, cap: 4.0}
+    Income: {cost_base: 15, cost_growth: 1.35, gain: 1.06, milestone_every: 25, milestone_mult: 2.0}
+    Chain:  {cost_base: 20, cost_growth: 1.15}
+  workers: {cost_base: 50, cost_growth: 4.0, max: 10}
+  tools: {enabled: true, grade_mult: 1.6, max_grade: 12, inventory: 30, draw_grade0_pct: 80}
+  chain: {enabled: false, rate_base: 5.0, rate_gain: 1.12}   # bật khi gameplay.processing_chain = có
+  rebirth: {open_zone: 2, gain_base: 1.0, gain_mult: 1.8, k_ratio: 1.0, stall_s: 300,
+            price_base: 1.0, price_growth: 1.5, value_per_lv: 0.25}
+  offline: {cap_h: 8, efficiency: 0.5, progress: false}
+
+# Chính sách sim
+rebirth_min_gain: 3
+gap_ratio_alert: 3.0
+stall_minutes: 30
+tolerance_pct: 20
+targets:                                    # phút chơi tích cực
+  first_purchase: 0.17
+  zone_2: 5
+  open_Rebirth: 22.5
+  first_rebirth: 90

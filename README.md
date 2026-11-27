@@ -65,6 +65,17 @@ Mỗi skill cũng gọi riêng được: `/idle:interview`, `/idle:arsenal`, `/i
 
 Điểm duyệt (skill dừng chờ bạn xác nhận): sau 01, sau 06, sau 10, trước khi giao 17.
 
+## Kiểu game
+
+Câu đầu tiên của buổi phỏng vấn chọn kiểu game (`references/genres.yaml`):
+
+| Kiểu | Ví dụ | Simulator |
+| --- | --- | --- |
+| `defense_shooter` (mặc định) | trạm bắn tự động, địch tiến theo wave, có thua | `scripts/default_model.py` |
+| `resource_depletion` | chặt cây, đào mỏ; hết tài nguyên khu này thì sang khu mới; không có thua, có chuỗi chế biến tuỳ chọn | `scripts/depletion_model.py` |
+
+Mỗi kiểu có bảng đổi thuật ngữ (kẻ địch → nút tài nguyên, vũ khí → dụng cụ...) và ghi chú theo từng skill (`references/genres/<kiểu>.md`). Thêm kiểu mới = thêm một mục trong `genres.yaml`, một file ghi chú và (nếu cần) một model; kiểu cũ không đổi.
+
 ## Bộ tham chiếu (tuỳ chọn)
 
 Plugin không kèm dữ liệu của game nào. Nếu bạn có một **bộ tham chiếu** (công thức, hằng số, bảng số, ghi chú của một game mẫu đã phân tích), các skill sẽ lấy số từ bộ đó và ghi nguồn cho từng dòng. Không có thì mọi số là đề xuất và simulator kiểm chứng.
@@ -122,6 +133,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.5.0**: thêm kiểu game `resource_depletion` (chặt, đào, hết khu sang khu mới) với model simulator riêng; câu phỏng vấn "Kiểu game" và các câu con; kiểu bắn phòng thủ giữ nguyên làm mặc định.
 - **0.4.0**: chạy song song bằng subagent (chế độ `parallel`, `max`, có cảnh báo chi phí khi bắt đầu); `pipeline.yaml` có `after`; `studio_state.py ready`, `mode`, khoá file, nháp decisions theo bước; simulator chạy các hồ sơ song song.
 - **0.3.0**: tách dữ liệu tham chiếu khỏi plugin; skill đọc bộ tham chiếu qua `ref.yaml` (`scripts/ref.py`); phỏng vấn hỏi bộ tham chiếu ngay câu đầu.
 - **0.2.0**: phỏng vấn sâu hơn, vòng 0 hỏi riêng từng mục chuẩn studio, thêm câu con, lý do hỏi, chế độ Hỏi sâu / Hỏi nhanh.

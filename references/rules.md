@@ -81,3 +81,13 @@ Khi skill chạy như một subagent (skill 00 giao ở chế độ `parallel` h
 - Không hỏi người dùng. Gặp chỗ cần người dùng quyết định: chọn lựa chọn đề xuất, ghi D-entry "chờ duyệt", và nêu trong báo cáo cuối.
 - Chỉ ghi các file trong `writes` của bước mình (`pipeline.yaml`) và nháp `decisions/<skill>.md`. Không sửa file của bước khác; thấy cần sửa thì nêu trong báo cáo.
 - Xong thì chạy `studio_state.py done <skill>` và trả về báo cáo 5–10 dòng: file đã ghi, số PROPOSED mới, rủi ro, việc cần người dùng.
+
+## 10. Kiểu game
+
+`gameplay.genre` trong `$D/01_vision/answers.yaml` (thiếu = `default` của `$ROOT/references/genres.yaml`, tức bắn phòng thủ). SKILL.md viết bằng thuật ngữ của kiểu bắn phòng thủ. Với kiểu khác:
+
+1. Đọc SKILL.md theo bảng `terms` của kiểu (ví dụ "kẻ địch" = nút tài nguyên, "loại đạn" = kiểu khai thác). Tên cột trong schema giữ nguyên.
+2. Đọc file `notes` của kiểu, mục `## <skill>`. Về cơ chế của kiểu game, ghi chú này thắng SKILL.md; về quy trình, SKILL.md thắng.
+3. Simulator dùng `sim_model` và `sim_config` của kiểu.
+
+Thứ tự áp: rules.md → SKILL.md → ghi chú kiểu game → ghi chú bộ tham chiếu (chỉ phần dữ liệu).

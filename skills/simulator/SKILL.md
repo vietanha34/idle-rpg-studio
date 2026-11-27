@@ -17,7 +17,7 @@ description: Dựng và chạy simulator tiến trình 30 ngày cho game Idle RP
 ## Các bước
 
 1. **Dựng** `$D/sim/`:
-   - Lần đầu: chép `default_model.py` thành `$D/sim/model.py`, `templates/sim/profiles.yaml` và `sim_config.yaml` vào `$D/sim/`.
+   - Lần đầu: tra `gameplay.genre` trong `$ROOT/references/genres.yaml`, chép `sim_model` của kiểu đó (mặc định `scripts/default_model.py`) thành `$D/sim/model.py`, `templates/sim/profiles.yaml` và `sim_config` của kiểu thành `$D/sim/sim_config.yaml`.
    - Chỉnh `profiles.yaml` theo `answers.yaml`: `gameplay.session_minutes` và `gameplay.sessions_per_day` cho hồ sơ f2p_active/f2p_mid; `progression.rebirth_unlock` và `progression.d30_goal` cho `targets` trong `sim_config.yaml` (phút chơi tích cực, lấy thêm từ `brief.md`).
    - `sim_config.yaml`: thay các hằng của game (đường cong nâng cấp, tốc bắn, giá rút, điểm danh...) bằng giá trị trong `Define.csv` / `formulas.md`, ghi nguồn bên cạnh. Có bộ tham chiếu thì `model.sim_config` của bộ là giá trị nền.
    - Mở `model.py`, kiểm từng chỗ `[I]` và `PROPOSED`: thay bằng công thức của game từ `06_formulas/rules_ref.py`; chỗ nào vẫn xấp xỉ thì ghi D-entry. Game có cơ chế model chưa có (skill chủ động, pet, cây bonus...) thì thêm vào model, hàm nào cũng gọi `rules_ref.py` của game chứ không viết lại công thức.

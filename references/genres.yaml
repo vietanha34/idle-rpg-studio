@@ -1,0 +1,34 @@
+# Kiểu game mà bộ skill hỗ trợ. Skill 01 hỏi `gameplay.genre`; thiếu thì dùng `default`.
+# Mỗi kiểu: tên hiển thị, model simulator, mẫu sim_config, bảng đổi thuật ngữ (khái niệm chung trong SKILL.md -> nghĩa
+# trong kiểu game này), file ghi chú theo skill (references/genres/<id>.md), các câu phỏng vấn bỏ qua.
+# Thêm kiểu mới: thêm một mục ở đây + một file ghi chú + (nếu cần) một model; không sửa kiểu cũ.
+default: defense_shooter
+
+genres:
+  defense_shooter:
+    label: "Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)"
+    sim_model: scripts/default_model.py
+    sim_config: templates/sim/sim_config.yaml
+    notes: null                       # SKILL.md viết sẵn cho kiểu này
+    terms: {}
+
+  resource_depletion:
+    label: "Cạn tài nguyên (chặt cây, đào mỏ, khai thác hết khu này sang khu khác)"
+    sim_model: scripts/depletion_model.py
+    sim_config: templates/sim/sim_config_depletion.yaml
+    notes: references/genres/resource_depletion.md
+    skip_questions: [gameplay.combat, gameplay.enemy_flow, gameplay.lose_condition]
+    terms:                            # đọc SKILL.md theo nghĩa bên phải
+      "kẻ địch / quái": "nút tài nguyên (cây, khối quặng) có độ bền"
+      "máu (HP)": "độ bền"
+      "wave": "cụm tài nguyên"
+      "stage": "khu khai thác (hành tinh, khu rừng, tầng mỏ)"
+      "boss": "nút lớn cuối khu (cây cổ thụ, mạch quặng lõi)"
+      "DPS / sức mạnh": "sức khai thác mỗi giây"
+      "vũ khí": "dụng cụ (rìu, cưa, máy khoan)"
+      "loại đạn": "loại dụng cụ / kiểu khai thác (chặt đơn, cưa lan, nổ phá...)"
+      "đơn vị bắn": "thợ / máy khai thác"
+      "bắn": "khai thác"
+      "tốc bắn": "tốc độ khai thác"
+      "thua level": "không có thua; 'kẹt' = khai thác một khu quá lâu"
+      "căn cứ": "trạm của người chơi"

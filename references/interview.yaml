@@ -12,10 +12,57 @@
 #   follow_up danh sách câu hỏi con, mỗi câu có `when` (giá trị của câu cha làm câu con xuất hiện; "*" = luôn)
 #   used_by   skill dùng trường này
 #
-# Thứ tự vòng: reference → studio → fantasy → gameplay → progression → monetization → story → production.
+# Thứ tự vòng: genre → reference → studio → fantasy → gameplay → progression → monetization → story → production.
 # Mỗi lượt hỏi tối đa 4 câu, mỗi lượt cùng một chủ đề nhỏ (`group`).
 
 rounds:
+  # ------------------------------------------------------------------
+  - id: genre
+    title: "Bước đầu · Kiểu game"
+    note: >
+      Hỏi trước bộ tham chiếu. Lựa chọn lấy từ references/genres.yaml (label); ghi vào answers.yaml giá trị là id của
+      kiểu (defense_shooter, resource_depletion...). Câu trong `skip_questions` của kiểu đã chọn thì bỏ, không hỏi.
+    questions:
+      - field: gameplay.genre
+        group: genre
+        q: "Game thuộc kiểu nào?"
+        why: "Kiểu game quyết định model simulator, cách gọi tên trong các bảng và các câu hỏi sau."
+        options: ["Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)", "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)"]
+        default: "Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)"
+        depth: core
+        used_by: [all]
+        follow_up:
+          - field: gameplay.resource
+            when: "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)"
+            q: "Tài nguyên chính là gì?"
+            options: ["Gỗ (chặt cây)", "Quặng, đá quý (đào mỏ)", "Băng, pha lê", free]
+            default: ask
+            depth: core
+            used_by: [world-story, arsenal, economy, art-audio-brief]
+          - field: gameplay.zone_unit
+            when: "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)"
+            q: "Một 'khu' là gì?"
+            why: "Khu là stage của kiểu game này: hết tài nguyên một khu thì sang khu mới."
+            options: ["Hành tinh", "Khu rừng / vùng đất", "Tầng mỏ", free]
+            default: ask
+            depth: core
+            used_by: [world-story, progression]
+          - field: gameplay.processing_chain
+            when: "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)"
+            q: "Có chuỗi chế biến (khai thác → xưởng → bán) không?"
+            why: "Có chuỗi thì sức mạnh là khâu chậm nhất; simulator bật mô phỏng chuỗi."
+            options: ["Không, khai thác ra tiền luôn", "Có, 3 khâu: khai thác, chế biến, bán"]
+            default: "Không, khai thác ra tiền luôn"
+            depth: core
+            used_by: [core-loop, formulas, economy, simulator]
+          - field: gameplay.zone_switch
+            when: "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)"
+            q: "Hết tài nguyên thì chuyển khu thế nào?"
+            options: ["Tự động sang khu kế", "Người chơi bấm rời đi (có màn chuyển cảnh)", "Phải trả phí mở khu mới"]
+            default: "Người chơi bấm rời đi (có màn chuyển cảnh)"
+            depth: deep
+            used_by: [core-loop, progression, player-journey]
+
   # ------------------------------------------------------------------
   - id: reference
     title: "Bước đầu · Bộ tham chiếu"
