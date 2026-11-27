@@ -1,6 +1,6 @@
 {
   "name": "idle",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Bộ skill thiết kế trọn một game Idle RPG nguyên bản: phỏng vấn, cốt truyện, vũ khí, công thức, simulator, kinh tế, IAP, hành trình người chơi, LiveOps, analytics, GDD và prompt cho harness.",
   "author": { "name": "Luu Viet Anh" },
   "keywords": ["idle-rpg", "game-design", "gdd", "balancing", "simulator"]

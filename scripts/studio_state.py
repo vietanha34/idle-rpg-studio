@@ -8,6 +8,7 @@
   studio_state.py mode [sequential|parallel|max]  xem hoặc đặt chế độ chạy (ghi vào state.json)
   studio_state.py done <skill> [--design D]       ghi hash đầu vào/đầu ra sau khi skill xong
   studio_state.py approve <skill> [--design D]    ghi người dùng đã duyệt (điểm duyệt)
+  studio_state.py skip <skill> [--design D]       ghi bỏ qua một bước tuỳ chọn (17 harness-handoff)
   studio_state.py reset <skill> [--design D]      đánh dấu bước (và mọi bước sau phụ thuộc) cần chạy lại
   studio_state.py decisions [--design D]          gộp mọi nháp .studio/decisions/<skill>.md vào decisions.md
   studio_state.py migrate [--design D]            chuyển thư mục thiết kế bố cục cũ (≤ 0.5.2) sang bố cục mới
@@ -147,8 +148,11 @@ def evaluate(d, st, steps):
     res = {}
     for s in steps:
         rec = st["steps"].get(s["skill"], {})
+        if rec.get("status") == "skipped":
+            res[s["skill"]] = ("skipped", "đã bỏ qua; chạy khi cần (bước tuỳ chọn)")
+            continue
         if rec.get("status") != "done":
-            res[s["skill"]] = ("todo", "")
+            res[s["skill"]] = ("optional", "tuỳ chọn, chạy khi người dùng yêu cầu") if s.get("optional") else ("todo", "")
             continue
         ins = files_for(d, *reads_of(s))
         if digest(d, ins) != rec.get("input_hash"):
@@ -189,20 +193,29 @@ def cmd_status(a):
     d = resolve_design(a.design)
     st, steps = load_state(d), load_steps()
     ev = evaluate(d, st, steps)
-    icon = {"todo": "○", "done": "✓", "stale": "!", "needs_approval": "?"}
+    icon = {"todo": "○", "done": "✓", "stale": "!", "needs_approval": "?", "optional": "·", "skipped": "-"}
     print(f"Game: {st['slug']}  ({d})")
     for s in steps:
         status, note = ev[s["skill"]]
         print(f" {icon[status]} {s['id']} {s['stage']} {s['skill']:<16} {status:<15} {note}")
     nxt = next_step(ev, steps)
-    print("Bước kế tiếp:", f"{nxt['id']} {nxt['skill']}" if nxt else "không còn, mọi bước đã xong")
+    print("Bước kế tiếp:", f"{nxt['id']} {nxt['skill']}" if nxt else "không còn, mọi bước bắt buộc đã xong")
+    opt = [s for s in steps if s.get("optional") and ev[s["skill"]][0] != "done"]
+    if opt:
+        print("Bước tuỳ chọn:", ", ".join(f"{s['id']} {s['skill']} ({ev[s['skill']][0]})" for s in opt))
     rd = ready_steps(ev, steps)
     print(f"Chế độ chạy: {st.get('run_mode', 'chưa chọn')}. Chạy được ngay:",
           ", ".join(f"{s['id']} {s['skill']}" for s in rd) or "-")
 
 
+def required_done(ev, steps):
+    return all(ev[s["skill"]][0] == "done" for s in steps if not s.get("optional"))
+
+
 def next_step(ev, steps):
     for s in steps:
+        if s.get("optional"):
+            continue
         if ev[s["skill"]][0] != "done":
             return s
     return None
@@ -214,7 +227,7 @@ def ready_steps(ev, steps):
     by_id = {s["id"]: s for s in steps}
     out = []
     for s in steps:
-        if ev[s["skill"]][0] not in ("todo", "stale"):
+        if s.get("optional") or ev[s["skill"]][0] not in ("todo", "stale"):
             continue
         if all(ev[by_id[x]["skill"]][0] == "done" for x in s.get("after", [])):
             out.append(s)
@@ -233,7 +246,9 @@ def cmd_ready(a):
                                      "main_thread": bool(s.get("ask_user") or s.get("approval")),
                                      "inner_parallel": s.get("inner_parallel")} for s in rd],
                           "needs_approval": [s["skill"] for s in waiting],
-                          "all_done": all(v[0] == "done" for v in ev.values())}, ensure_ascii=False))
+                          "all_done": required_done(ev, steps),
+                          "optional": [{"id": s["id"], "skill": s["skill"], "status": ev[s["skill"]][0]}
+                                       for s in steps if s.get("optional")]}, ensure_ascii=False))
         return
     for s in waiting:
         print(f"? {s['id']} {s['skill']} chờ duyệt")
@@ -241,7 +256,7 @@ def cmd_ready(a):
         tag = " [luồng chính]" if s.get("ask_user") or s.get("approval") else ""
         print(f"{s['id']} {s['skill']}{tag}")
     if not rd and not waiting:
-        print("done" if all(v[0] == "done" for v in ev.values()) else "không có bước nào sẵn sàng")
+        print("done" if required_done(ev, steps) else "không có bước nào sẵn sàng")
 
 
 def cmd_mode(a):
@@ -372,6 +387,20 @@ def _approve(d, a):
     print(f"{s['id']} {s['skill']}: đã ghi duyệt.")
 
 
+def cmd_skip(a):
+    """Ghi người dùng chọn không chạy một bước tuỳ chọn (để không hỏi lại)."""
+    d = resolve_design(a.design)
+    with locked(d):
+        st, steps = load_state(d), load_steps()
+        s = step_by_skill(steps, a.skill)
+        if not s.get("optional"):
+            sys.exit(f"{s['skill']} không phải bước tuỳ chọn.")
+        if st["steps"].get(s["skill"], {}).get("status") != "done":
+            st["steps"][s["skill"]] = {"status": "skipped", "skipped_at": now()}
+            save_state(d, st)
+        print(f"{s['id']} {s['skill']}: bỏ qua. Chạy lại khi cần.")
+
+
 def cmd_reset(a):
     d = resolve_design(a.design)
     with locked(d):
@@ -450,12 +479,12 @@ def main():
         x = sub.add_parser(name); x.add_argument("--design")
     x = sub.add_parser("ready"); x.add_argument("--design"); x.add_argument("--json", action="store_true")
     x = sub.add_parser("mode"); x.add_argument("value", nargs="?", choices=MODES); x.add_argument("--design")
-    for name in ("done", "approve", "reset"):
+    for name in ("done", "approve", "reset", "skip"):
         x = sub.add_parser(name); x.add_argument("skill"); x.add_argument("--design")
     a = p.parse_args()
     {"init": cmd_init, "status": cmd_status, "next": cmd_next, "done": cmd_done, "ready": cmd_ready,
      "mode": cmd_mode, "decisions": cmd_decisions, "approve": cmd_approve, "reset": cmd_reset,
-     "migrate": cmd_migrate}[a.cmd](a)
+     "migrate": cmd_migrate, "skip": cmd_skip}[a.cmd](a)
 
 
 if __name__ == "__main__":

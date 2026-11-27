@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi người dùng muốn bắt đầu thiết kế một game idle mới, xem tiến độ thiết kế, chạy bước kế tiếp, chạy lại một bước, hoặc đổi bộ tham chiếu (/idle:studio new|next|status|rerun|ref|migrate).
+description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi người dùng muốn bắt đầu thiết kế một game idle mới, xem tiến độ thiết kế, chạy bước kế tiếp, chạy lại một bước, hoặc đổi bộ tham chiếu (/idle:studio new|next|status|rerun|ref|handoff|migrate).
 ---
 
 # 00 · studio: điều phối
@@ -27,6 +27,7 @@ Bạn là trưởng nhóm thiết kế. Bạn không tự thiết kế nội dun
 | `next` (mặc định khi không có tham số) | `studio_state.py next` → gọi skill tương ứng (`/idle:<skill>`) |
 | `rerun <skill>` | `studio_state.py reset <skill>`, chạy lại skill đó, rồi báo các bước phía sau thành `stale` |
 | `ref <đường dẫn>` / `ref none` | `python3 $ROOT/scripts/ref.py set <đường dẫn>` hoặc `ref.py none`; đổi bộ khi đã có bước xong thì hỏi người dùng có chạy lại từ 06 không |
+| `handoff` | chạy bước tuỳ chọn 17 (`/idle:harness-handoff`, gói bàn giao cho dev/harness). Cũng gọi được bằng `/idle:handoff` |
 | `migrate` | thư mục thiết kế bố cục cũ (≤ 0.5.2, có `state.json` ở gốc): `python3 $ROOT/scripts/studio_state.py migrate`, rồi báo danh sách đã chuyển. Mọi lệnh khác gặp lỗi "bố cục thư mục cũ" thì đề xuất lệnh này |
 | `all` | chạy liên tục cho tới điểm duyệt kế tiếp hoặc tới khi xong, theo chế độ chạy |
 | `mode [sequential\|parallel\|max]` | xem hoặc đổi chế độ chạy (`studio_state.py mode ...`); không có tham số thì hỏi lại như mục "Chọn chế độ chạy" |
@@ -51,9 +52,10 @@ Ghi lựa chọn: `studio_state.py mode sequential|parallel|max`. Người dùng
 
 1. Chạy `status`. Bước `stale` đứng trước bước `todo` thì chạy lại bước `stale` trước, theo thứ tự id.
 2. Gọi skill của bước đó. Skill tự ghi file và tự chạy `studio_state.py done <skill>`.
-3. Bước có `approval: true` (01, 06, 10, 17): dừng, tóm tắt kết quả cho người dùng (đầu ra chính, PROPOSED mới, rủi ro), hỏi duyệt. Người dùng đồng ý → `studio_state.py approve <skill>`. Không đồng ý → ghi yêu cầu sửa vào `decisions.md`, chạy lại skill với yêu cầu đó.
+3. Bước có `approval: true` (01, 06, 10; 17 khi chạy): dừng, tóm tắt kết quả cho người dùng (đầu ra chính, PROPOSED mới, rủi ro), hỏi duyệt. Người dùng đồng ý → `studio_state.py approve <skill>`. Không đồng ý → ghi yêu cầu sửa vào `decisions.md`, chạy lại skill với yêu cầu đó.
 4. Bước 10 (simulator) không qua cổng: đọc `steps/10_sim/out/summary.json`, chỉ ra bảng gây lệch, đề nghị bước cần chạy lại trong 06–09. Không tự đổi số có nguồn trong bộ tham chiếu.
 5. Sau mỗi bước, báo một dòng: bước vừa xong, file chính, bước kế tiếp.
+6. `next` trả `done` (bước bắt buộc 01–16 đã xong): xem mục "Sau khi xong thiết kế".
 
 ## Vòng chạy (song song: `parallel` hoặc `max`)
 
@@ -67,7 +69,20 @@ Ghi lựa chọn: `studio_state.py mode sequential|parallel|max`. Người dùng
 5. Sau mỗi đợt, báo người dùng một dòng: các bước vừa xong, PROPOSED mới, đợt tiếp theo.
 6. Bước 14 chạy sớm có thể thành `stale` khi bảng vũ khí hoặc nhân vật đổi; `ready` sẽ đưa nó vào đợt sau. Trước bước 15, mọi bước 01–14 phải `done`.
 
-Thứ tự đợt điển hình: 01 → 02 → {03, 05} → {04} → {06, 14} → 07 → 08 → 09 → 10 → 11 → {12, 13} → 15 → 16 → 17.
+Thứ tự đợt điển hình: 01 → 02 → {03, 05} → {04} → {06, 14} → 07 → 08 → 09 → 10 → 11 → {12, 13} → 15 → 16. Bước 17 là tuỳ chọn, không nằm trong `ready`; `all_done` = mọi bước bắt buộc đã xong.
+
+## Sau khi xong thiết kế
+
+Khi mọi bước bắt buộc 01–16 đã `done` và bước 17 đang `optional` (chưa hỏi lần nào), hỏi người dùng một lần (AskUserQuestion):
+
+> **Thiết kế đã xong. Xuất gói bàn giao cho đội dev/harness?** Gồm tech spec, `START_HERE.md`, prompt từng phase và `pack/` trong `output/handoff/`.
+
+| Lựa chọn | Việc |
+| --- | --- |
+| **Chưa cần, xuất sau khi cần (Đề xuất)** | `studio_state.py skip harness-handoff`; nhắc lệnh `/idle:handoff` (hoặc `/idle:studio handoff`) để xuất sau |
+| **Xuất ngay** | chạy skill `harness-handoff`, có điểm duyệt như cũ |
+
+Bước 17 ở trạng thái `skipped` thì không hỏi lại. Đã xuất rồi mà thiết kế đổi (`stale`): `status` báo, chỉ chạy lại khi người dùng gõ `/idle:handoff`.
 
 ## Quy tắc
 
@@ -77,4 +92,4 @@ Thứ tự đợt điển hình: 01 → 02 → {03, 05} → {04} → {06, 14} �
 
 ## Xong khi
 
-`studio_state.py status` báo mọi bước `done` và bước 17 đã duyệt.
+`studio_state.py status` báo mọi bước bắt buộc (01–16) `done` và người dùng đã trả lời câu hỏi bàn giao (bước 17 `done` và đã duyệt, hoặc `skipped`).

@@ -1,6 +1,6 @@
 ---
 name: harness-handoff
-description: Viết tech spec và chia GDD game Idle RPG thành các phase, mỗi phase một prompt cho đội phát triển hoặc harness agent (nguồn sự thật, ràng buộc cứng, bảng đổi tên, việc làm, test, báo cáo), kèm gói nguồn. Dùng ở bước 17.
+description: Viết tech spec và chia GDD game Idle RPG thành các phase, mỗi phase một prompt cho đội phát triển hoặc harness agent (nguồn sự thật, ràng buộc cứng, bảng đổi tên, việc làm, test, báo cáo), kèm gói nguồn. Bước tuỳ chọn 17: chạy khi người dùng gõ /idle:handoff hoặc chọn xuất sau khi xong thiết kế.
 ---
 
 # 17 · harness-handoff: tech spec và prompt phase

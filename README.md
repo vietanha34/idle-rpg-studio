@@ -24,8 +24,9 @@ Mở Claude Code ở repo của game mới (hoặc một thư mục trống), r�
 ```
 /idle:studio new Mèo phi công      # tạo design/meo-phi-cong/ và bắt đầu phỏng vấn
 /idle:studio                       # chạy bước kế tiếp
-/idle:studio status                # xem 17 bước, bước nào lỗi thời
+/idle:studio status                # xem 17 bước (17 tuỳ chọn), bước nào lỗi thời
 /idle:studio rerun arsenal         # chạy lại một bước
+/idle:handoff                      # (tuỳ chọn) xuất gói bàn giao cho dev/harness khi cần
 ```
 
 Lần đầu chạy `all`, studio hỏi **chế độ chạy** (đổi lại bằng `/idle:studio mode`):
@@ -36,7 +37,7 @@ Lần đầu chạy `all`, studio hỏi **chế độ chạy** (đổi lại b�
 | `parallel` | bước nào đủ đầu vào thì chạy cùng lúc bằng subagent: {03, 05} → 04 → {06, 14} … {12, 13} | nhanh hơn ~20–30%, tốn thêm ~20–40% token |
 | `max` | như `parallel`, thêm rà soát chia 4 agent và GDD mỗi tab một agent | nhanh hơn ~30–40%, tốn thêm ~50–100% token |
 
-Bước hỏi người dùng hoặc có điểm duyệt (01, 02, 06, 10, 17) luôn chạy ở phiên chính. Simulator luôn chạy các hồ sơ trên nhiều tiến trình (không tốn token). Phụ thuộc giữa các bước nằm trong `references/pipeline.yaml` (`after`).
+Bước hỏi người dùng hoặc có điểm duyệt (01, 02, 06, 10; 17 khi chạy) luôn chạy ở phiên chính. Simulator luôn chạy các hồ sơ trên nhiều tiến trình (không tốn token). Phụ thuộc giữa các bước nằm trong `references/pipeline.yaml` (`after`).
 
 Mỗi skill cũng gọi riêng được: `/idle:interview`, `/idle:arsenal`, `/idle:simulator`...
 
@@ -78,7 +79,7 @@ Thư mục tạo bằng bản ≤ 0.5.2 (bố cục cũ): chạy `python3 <plugi
 | 16 | gdd-compile | F | `output/gdd/00–13`, `output/excel/GameData.xlsx` |
 | 17 | harness-handoff | F | `output/handoff/{tech_spec.md,START_HERE.md,prompt_phaseN.md,pack/}` |
 
-Điểm duyệt (skill dừng chờ bạn xác nhận): sau 01, sau 06, sau 10, trước khi giao 17.
+Điểm duyệt (skill dừng chờ bạn xác nhận): sau 01, sau 06, sau 10. Bước 17 (bàn giao) là tuỳ chọn: xong bước 16, studio hỏi có xuất ngay không; chọn để sau thì gõ `/idle:handoff` khi cần.
 
 ## Kiểu game
 
@@ -150,6 +151,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.6.1**: bước 17 (gói bàn giao) thành tuỳ chọn: hỏi sau khi xong 16, xuất sau bằng `/idle:handoff`; `studio_state.py skip`.
 - **0.6.0**: tổ chức lại thư mục thiết kế: `output/` (GDD, Excel, bàn giao), `data/`, `steps/01–15`, `.studio/`; `README.md` trong thư mục thiết kế; lệnh `migrate` cho thư mục cũ.
 - **0.5.2**: luôn hỏi engine và phong cách art với danh sách lựa chọn (Unity, Godot, web, không gắn engine; 3D, 2D, pixel và kiểu con); Claude gợi ý khi người dùng chưa chốt; nền tảng thêm Web và PC.
 - **0.5.1**: `ref.yaml` có `genre` (một kiểu hoặc danh sách); bộ khác kiểu game chỉ dùng để tham khảo; simulator cạn tài nguyên tự nạp `model.rules_ref` của bộ cùng kiểu.

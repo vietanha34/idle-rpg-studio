@@ -2,6 +2,7 @@
 # reads/writes: glob tương đối với $D. reads_exclude: bỏ khỏi reads (để bước không lỗi thời vì file của bước sau).
 # after: id các bước phải xong (và đã duyệt nếu có điểm duyệt) trước khi bước này chạy được.
 # approval: điểm duyệt, dừng chờ người dùng. ask_user: bước phải hỏi người dùng giữa chừng → luôn chạy ở luồng chính.
+# optional: bước tuỳ chọn, không nằm trong vòng chạy tự động; chạy khi người dùng yêu cầu (bước 17: /idle:handoff).
 # inner_parallel: bước tự chia việc cho nhiều agent khi chế độ chạy là `max` (xem skill studio).
 steps:
   - {id: "01", skill: interview,       stage: A, approval: true, ask_user: true, after: [],
@@ -55,6 +56,6 @@ steps:
   - {id: "16", skill: gdd-compile,     stage: F, inner_parallel: tabs, after: ["15"],
      reads: ["**/*"], reads_exclude: ["output/handoff/*", ".studio/decisions/*"],
      writes: ["output/gdd/*", "output/excel/*"]}
-  - {id: "17", skill: harness-handoff, stage: F, approval: true, after: ["16"],
+  - {id: "17", skill: harness-handoff, stage: F, approval: true, optional: true, after: ["16"],
      reads: ["output/gdd/*", "data/*.csv", "steps/06_formulas/*"],
      writes: ["output/handoff/*"]}
