@@ -1,6 +1,6 @@
 # Mặc định của studio. Skill 01 hỏi xác nhận từng mục.
 # Sửa file này khi studio đổi chuẩn.
-engine: Unity 6
+engine: Unity 6                       # luôn hỏi lại ở skill 01 (Godot, web, không gắn engine...)
 platforms: [Android]
 orientation: portrait
 offline_progress: true
@@ -11,7 +11,7 @@ currencies:
   rebirth: Core-like (tiền Rebirth)
 monetization_phase1: hooks_only        # quảng cáo và IAP chỉ để chỗ móc, đi qua RewardRouter.Grant, tắt bằng cờ
 reward_router: RewardRouter.Grant
-art_style: "3D bóng, khối bo tròn, màu kẹo"
+art_style: "3D bóng, khối bo tròn, màu kẹo"   # luôn hỏi lại ở skill 01 (2D, pixel...)
 splash: "logo thật của studio"
 production: "harness agent studio tự làm code, art và âm thanh"
 phase1_scope: [auto_combat, upgrades, draw_merge_equip, boss, rebirth]

@@ -106,7 +106,8 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 - Vòng 0 xác nhận từng mục chuẩn studio (engine, nền tảng, hướng màn hình, offline, kiếm tiền phase 1, art, đội làm, phạm vi MVP), mỗi mục một câu riêng.
 - Sáu vòng tiếp theo: fantasy và cảm xúc, gameplay, tiến trình, kiếm tiền, cốt truyện, thị trường và vận hành.
 - Mỗi câu có lý do hỏi; câu con xuất hiện theo câu trả lời trước.
-- Hai chế độ: Hỏi sâu (khoảng 75 câu) và Hỏi nhanh (41 câu lõi).
+- Engine (Unity, Godot, web Three.js/Phaser/PixiJS, hoặc không gắn engine để Claude gợi ý) và phong cách art (3D, 2D, pixel, kèm kiểu con; hoặc để Claude gợi ý) luôn được hỏi, kể cả ở Hỏi nhanh.
+- Hai chế độ: Hỏi sâu (khoảng 80 câu) và Hỏi nhanh (khoảng 45 câu lõi).
 - Sửa chuẩn studio trong `references/studio_defaults.yaml`, sửa câu hỏi trong `references/interview.yaml`.
 
 ## Script (`scripts/`)
@@ -134,6 +135,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.5.2**: luôn hỏi engine và phong cách art với danh sách lựa chọn (Unity, Godot, web, không gắn engine; 3D, 2D, pixel và kiểu con); Claude gợi ý khi người dùng chưa chốt; nền tảng thêm Web và PC.
 - **0.5.1**: `ref.yaml` có `genre` (một kiểu hoặc danh sách); bộ khác kiểu game chỉ dùng để tham khảo; simulator cạn tài nguyên tự nạp `model.rules_ref` của bộ cùng kiểu.
 - **0.5.0**: thêm kiểu game `resource_depletion` (chặt, đào, hết khu sang khu mới) với model simulator riêng; câu phỏng vấn "Kiểu game" và các câu con; kiểu bắn phòng thủ giữ nguyên làm mặc định.
 - **0.4.0**: chạy song song bằng subagent (chế độ `parallel`, `max`, có cảnh báo chi phí khi bắt đầu); `pipeline.yaml` có `after`; `studio_state.py ready`, `mode`, khoá file, nháp decisions theo bước; simulator chạy các hồ sơ song song.

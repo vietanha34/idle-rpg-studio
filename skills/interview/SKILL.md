@@ -22,8 +22,12 @@ Nếu `$D/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ hỏi l
    - Không dùng: `python3 $ROOT/scripts/ref.py none`; bỏ các câu con `reference.*`; ở các câu sau, bỏ lựa chọn "Theo bộ tham chiếu".
    - So `genre` của bộ (dòng `genre:` trong `ref.py show`) với `gameplay.genre`. Khác nhau: nói rõ bộ chỉ dùng được như "Chỉ tham khảo" (`references/rules.md` §1.6), đề xuất đổi sang bộ cùng kiểu nếu người dùng có.
    - Hỏi tiếp `reference.strictness` và (chế độ sâu) `reference.borrow`.
-4. **Chọn độ sâu**: hỏi một câu "Hỏi sâu (Đề xuất, khoảng 75 câu, 15–20 lượt)" / "Hỏi nhanh (chỉ câu `depth: core`, khoảng 41 câu)". Câu `deep` bị bỏ ở chế độ nhanh vẫn ghi giá trị `default` vào answers.yaml và đánh dấu `_defaulted` trong `meta`.
+4. **Chọn độ sâu**: hỏi một câu "Hỏi sâu (Đề xuất, khoảng 80 câu, 15–20 lượt)" / "Hỏi nhanh (chỉ câu `depth: core`, khoảng 45 câu)". Câu `deep` bị bỏ ở chế độ nhanh vẫn ghi giá trị `default` vào answers.yaml và đánh dấu `_defaulted` trong `meta`.
 5. **Vòng 0 · Chuẩn studio, hỏi từng mục**: không gom thành một câu "Giữ chuẩn studio".
+   - Câu `always_ask: true` (engine, phong cách art) luôn hỏi thành câu riêng trong mọi chế độ, kể cả Hỏi nhanh và khi có bộ tham chiếu. Không bao giờ ghi mặc định im lặng cho hai câu này.
+   - Lựa chọn lấy từ `options`, mô tả từ `option_desc`. Người dùng tự nhập một tên trong `catalog` (ví dụ "Cocos Creator", "Voxel") thì nhận luôn, không hỏi lại.
+   - `options: suggest`: Claude tự đưa 2–4 lựa chọn hợp với các câu đã trả lời, lựa chọn đầu là đề xuất kèm lý do một dòng. Engine "Không gắn engine": hỏi câu `production.engine_suggested` sau khi đã có `production.platforms` và `production.art_style`. Gợi ý theo bảng: web 3D → Three.js hoặc Babylon.js; web 2D → Phaser 3 hoặc PixiJS; mobile 3D → Unity 6; mobile/PC 2D, muốn mã nguồn mở → Godot 4; luôn có lựa chọn "Giữ không gắn engine tới bước bàn giao".
+   - Ghi `production.art_style` = "<nhóm> · <kiểu con>" (ví dụ "Pixel art · 16-bit (sprite 32×32, 32–64 màu)") để các skill sau đọc một trường.
    - Mỗi câu `studio: true` là một câu riêng; lựa chọn đầu là giá trị chuẩn, ghi "(Đề xuất)".
    - Hỏi theo `group` (nền tảng, offline/Fever, kiếm tiền phase 1, art, đội làm và MVP), mỗi lượt một nhóm, tối đa 4 câu.
    - Phần `description` của mỗi lựa chọn dùng `why` của câu để người dùng hiểu hệ quả.

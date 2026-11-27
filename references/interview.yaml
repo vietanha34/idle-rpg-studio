@@ -4,7 +4,11 @@
 #   field     tên trường trong answers.yaml (giữ nguyên tên cũ để các skill sau đọc được)
 #   q         câu hỏi (ngắn, một ý)
 #   why       vì sao hỏi: một câu, hiện làm mô tả của câu hỏi để người dùng chọn có hiểu biết
-#   options   danh sách lựa chọn; `free` = tự nhập; phần tử đầu là đề xuất
+#   options   danh sách lựa chọn (tối đa 4, AskUserQuestion luôn thêm ô tự nhập); `free` = tự nhập; phần tử đầu là đề xuất;
+#             `suggest` = Claude tự đưa 2–4 lựa chọn hợp với các câu đã trả lời (lựa chọn đầu là đề xuất của Claude)
+#   option_desc  mô tả hiện dưới từng lựa chọn
+#   catalog   danh sách đầy đủ để gợi ý khi người dùng tự nhập hoặc nhờ Claude chọn (không hiện hết một lúc)
+#   always_ask true = luôn hỏi, kể cả chế độ Hỏi nhanh, kể cả khi đã có bộ tham chiếu; không bao giờ tự ghi mặc định
 #   default   giá trị đề xuất; "ask" = không có đề xuất, skill đưa 2–3 gợi ý theo ý tưởng của người dùng
 #   studio    true = mặc định của studio (studio_defaults.yaml). Vẫn hỏi riêng từng câu, đề xuất "Giữ chuẩn studio"
 #   multi     true = chọn nhiều
@@ -114,20 +118,58 @@ rounds:
       "Giữ chuẩn studio (Đề xuất)". Câu con chỉ hỏi khi câu cha đổi khỏi chuẩn hoặc khi cần chi tiết số.
     questions:
       # --- nhóm: nền tảng
-      - field: production.engine_platform
+      - field: production.engine
         group: platform
+        always_ask: true
         q: "Engine?"
-        why: "Quyết định cấu trúc code, định dạng bảng dữ liệu và prompt cho harness."
-        options: ["Unity 6 (chuẩn studio)", "Unity 2022 LTS", "Cocos Creator", free]
+        why: "Quyết định cấu trúc code, định dạng bảng dữ liệu, cách sinh asset và prompt cho harness."
+        options: ["Unity 6 (chuẩn studio)", "Godot 4", "Web: Three.js, Phaser, PixiJS…", "Không gắn engine (Claude gợi ý)"]
+        option_desc:
+          "Unity 6 (chuẩn studio)": "Mobile 2D/3D, C#, nhiều SDK quảng cáo và IAP; studio đã quen."
+          "Godot 4": "Mã nguồn mở, nhẹ, 2D rất tốt, 3D đủ cho idle; GDScript hoặc C#."
+          "Web: Three.js, Phaser, PixiJS…": "Chạy trên trình duyệt (itch.io, Telegram, Poki), build nhanh, TypeScript."
+          "Không gắn engine (Claude gợi ý)": "Thiết kế không phụ thuộc engine; Claude đề xuất engine sau khi biết nền tảng và art."
+        catalog: [Unity 6, Unity 2022 LTS, Godot 4, Three.js, Babylon.js, Phaser 3, PixiJS, Cocos Creator, Defold, GameMaker, Unreal 5]
         default: "Unity 6 (chuẩn studio)"
         studio: true
         depth: core
-        used_by: [harness-handoff]
+        used_by: [harness-handoff, art-audio-brief, core-loop]
+        follow_up:
+          - field: production.engine_detail
+            when: "Web: Three.js, Phaser, PixiJS…"
+            q: "Thư viện web nào?"
+            why: "3D hay 2D quyết định định dạng asset (glTF hay sprite sheet) và hiệu năng trên máy yếu."
+            options: ["Three.js (3D)", "Phaser 3 (2D, có sẵn vật lý, scene)", "PixiJS (2D render nhanh, tự dựng UI)", "Babylon.js (3D, có editor)"]
+            default: "Three.js (3D)"
+            depth: core
+            used_by: [harness-handoff, art-audio-brief]
+          - field: production.engine_detail
+            when: "Unity 6 (chuẩn studio)"
+            q: "Bản Unity?"
+            options: ["Unity 6 (Đề xuất)", "Unity 2022 LTS"]
+            default: "Unity 6 (Đề xuất)"
+            depth: deep
+            used_by: [harness-handoff]
+          - field: production.engine_detail
+            when: "Godot 4"
+            q: "Ngôn ngữ Godot?"
+            options: ["GDScript", "C#"]
+            default: "GDScript"
+            depth: deep
+            used_by: [harness-handoff]
+          - field: production.engine_suggested
+            when: "Không gắn engine (Claude gợi ý)"
+            q: "Claude đề xuất engine (hỏi sau khi có nền tảng và phong cách art)"
+            why: "Chọn theo nền tảng, 2D/3D và đội làm; vẫn có thể giữ không gắn engine tới bước bàn giao."
+            options: suggest
+            default: suggest
+            depth: core
+            used_by: [harness-handoff]
       - field: production.platforms
         group: platform
         q: "Nền tảng ra mắt?"
-        why: "iOS kéo theo yêu cầu ATT, StoreKit và thử nghiệm thiết bị riêng."
-        options: ["Android trước (chuẩn studio)", "Android và iOS cùng lúc", "Android, iOS sau 1–2 tháng"]
+        why: "iOS kéo theo ATT, StoreKit và thử thiết bị riêng; web và PC đổi cách kiếm tiền (không IAP store, quảng cáo web hoặc bán đứt)."
+        options: ["Android trước (chuẩn studio)", "Android và iOS cùng lúc", "Web (trình duyệt: itch.io, Telegram, Poki…)", "PC (Steam)"]
         default: "Android trước (chuẩn studio)"
         studio: true
         depth: core
@@ -217,14 +259,52 @@ rounds:
       # --- nhóm: art và âm thanh
       - field: production.art_style
         group: art
+        always_ask: true
         q: "Phong cách art?"
-        why: "Cố định prompt sinh art cho harness và danh sách asset."
-        options: ["3D bóng, khối bo tròn, màu kẹo (chuẩn studio)", "2D phẳng", "3D low-poly", free]
-        default: "3D bóng, khối bo tròn, màu kẹo (chuẩn studio)"
+        why: "Cố định prompt sinh art cho harness, định dạng asset và danh sách asset."
+        options: ["3D (chuẩn studio: bóng, khối bo tròn, màu kẹo)", "2D", "Pixel art", "Claude gợi ý theo ý tưởng game"]
+        option_desc:
+          "3D (chuẩn studio: bóng, khối bo tròn, màu kẹo)": "Câu sau chọn kiểu 3D: chuẩn studio, low-poly, voxel, toon."
+          "2D": "Câu sau chọn: cartoon vẽ tay, vector phẳng, anime/chibi, painterly."
+          "Pixel art": "Câu sau chọn: 8-bit, 16-bit, pixel HD, pixel isometric."
+          "Claude gợi ý theo ý tưởng game": "Claude đưa 3 phong cách hợp fantasy, kiểu game và engine để chọn."
+        catalog: ["3D bóng bo tròn màu kẹo", "3D low-poly", "Voxel", "3D toon / cel-shade", "3D hiện thực stylized",
+                  "2D cartoon vẽ tay", "2D vector phẳng tối giản", "Anime / chibi", "Painterly", "Paper cut-out",
+                  "Pixel 8-bit", "Pixel 16-bit", "Pixel HD", "Pixel isometric", "Dark fantasy", "Sci-fi neon"]
+        default: "3D (chuẩn studio: bóng, khối bo tròn, màu kẹo)"
         studio: true
         depth: core
-        used_by: [art-audio-brief]
+        used_by: [art-audio-brief, world-story, arsenal, harness-handoff]
         follow_up:
+          - field: production.art_substyle
+            when: "3D (chuẩn studio: bóng, khối bo tròn, màu kẹo)"
+            q: "Kiểu 3D?"
+            options: ["Bóng, khối bo tròn, màu kẹo (chuẩn studio)", "Low-poly phẳng màu", "Voxel (khối vuông)", "Toon / cel-shade viền đậm"]
+            default: "Bóng, khối bo tròn, màu kẹo (chuẩn studio)"
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_substyle
+            when: "2D"
+            q: "Kiểu 2D?"
+            options: ["Cartoon vẽ tay, viền đậm", "Vector phẳng tối giản", "Anime / chibi", "Painterly (vẽ màu, nền chi tiết)"]
+            default: "Cartoon vẽ tay, viền đậm"
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_substyle
+            when: "Pixel art"
+            q: "Kiểu pixel?"
+            why: "Độ phân giải sprite và giới hạn bảng màu quyết định khối lượng asset."
+            options: ["16-bit (sprite 32×32, 32–64 màu)", "8-bit (sprite 16×16, ≤ 16 màu)", "Pixel HD (sprite 64×64+, ánh sáng hiện đại)", "Pixel isometric"]
+            default: "16-bit (sprite 32×32, 32–64 màu)"
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_substyle
+            when: "Claude gợi ý theo ý tưởng game"
+            q: "Claude đề xuất 3 phong cách theo fantasy, kiểu game và engine"
+            options: suggest
+            default: suggest
+            depth: core
+            used_by: [art-audio-brief]
           - field: production.art_palette
             when: "*"
             q: "Bảng màu chủ đạo?"
