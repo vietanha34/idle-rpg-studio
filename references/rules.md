@@ -24,6 +24,8 @@ Khi có `$REF`:
 
 Không có `$REF` (hoặc bộ khác kiểu game): thiết kế từ nguyên tắc trong `$ROOT/references/handbook.md`; mọi số là PROPOSED có lý do, simulator (skill 10) là nơi kiểm chứng. Kiểu game có **bộ khởi đầu** (`starter` trong `references/genres.yaml`, `python3 $ROOT/scripts/ref.py starter --genre <id>`): rules_ref.py và bảng mẫu đã chỉnh cho mốc mặc định, mọi số PROPOSED, không lấy từ game nào. Skill 06 bắt đầu từ bản sao của nó; simulator tự dùng nó cho phần game chưa có. Bộ khởi đầu không phải bộ tham chiếu: không ghi nó làm nguồn, cột `_source` vẫn là `PROPOSED: <lý do>`.
 
+Chưa có bộ cùng kiểu game, người dùng có thể nhờ REA (plugin reverse engineering, cấu hình ở `$ROOT/references/rea.yaml`) phân tích một game tương tự và xuất bộ theo chuẩn `$ROOT/references/ref_pack_spec.md` (khung: `$ROOT/templates/ref_pack/`; yêu cầu: `ref.py rea-request`; đã cài chưa: `ref.py rea-status`). Bộ đạt khi `ref.py check <bộ> --sim` không có `ERR`. Trong lúc chờ, thiết kế chạy bằng bộ khởi đầu; bộ về thì `ref.py set` và chạy lại từ bước 06. Bộ do REA xuất cũng là private, không commit vào repo công khai, và chỉ để lấy cấu trúc và cảm giác số (§4).
+
 Mỗi số, mỗi quy tắc ghi nguồn. Trong CSV, nguồn nằm ở cột `_source` (dạng do file `rules` của bộ quy định, ví dụ `<file> <cột> <dòng>` hoặc `<hàm> <địa chỉ>`).
 
 ## 2. Giá trị chưa có nguồn → PROPOSED

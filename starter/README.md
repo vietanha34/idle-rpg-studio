@@ -20,3 +20,5 @@ dạng với bộ tham chiếu (`ref.yaml`, `model.rules_ref`, `tables`), nhưng
 | `resource_depletion` | không có | `scripts/depletion_model.py` đã có công thức mặc định, số nằm trong `templates/sim/sim_config_depletion.yaml` |
 
 Kiểm một bộ: `python3 scripts/ref.py check starter/defense_shooter --sim`.
+
+Muốn có số thật thay cho số PROPOSED: tạo bộ tham chiếu theo `references/ref_pack_spec.md` (khung `templates/ref_pack/`), tự làm hoặc nhờ REA RE một game tương tự (`python3 scripts/ref.py rea-request --game "<tên>" --genre <id>`).

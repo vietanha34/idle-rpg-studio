@@ -37,7 +37,8 @@ steps:
      reads_exclude: ["data/MissionInfo.csv", "data/EventInfo.csv"],
      writes: ["steps/10_sim/*"]}
   - {id: "11", skill: player-journey,  stage: D, after: ["10"],
-     reads: ["steps/10_sim/out/*", "data/ContentsOpen.csv", "data/IAPPacks.csv", "steps/02_story/dialog.csv"],
+     reads: ["steps/10_sim/out/*", "steps/10_sim/*.yaml", "steps/10_sim/*.py", "steps/06_formulas/rules_ref.py",
+             "data/ContentsOpen.csv", "data/IAPPacks.csv", "steps/02_story/dialog.csv"],
      writes: ["steps/11_journey/*"]}
   - {id: "12", skill: liveops,         stage: E, after: ["11"],
      reads: ["steps/08_economy/*", "data/Pass.csv", "steps/11_journey/journey.md"],

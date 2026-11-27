@@ -103,6 +103,28 @@ def stuck_points(log, timeline, cfg):
     return out
 
 
+def build_cfg(config_path, model_path, ref=None, quiet=False):
+    """cfg cho model: sim_config của bộ tham chiếu cùng kiểu game (hoặc bộ khởi đầu) làm nền, rồi sim_config của game."""
+    user = yaml.safe_load(open(config_path, encoding="utf-8")) if config_path else {}
+    user = user or {}
+    genre = user.get("genre") or genres()["default"]
+    manifest = effective_manifest(load_manifest(open_pack(ref) if ref else resolve_ref()), genre)
+    if manifest.get("_starter") and not quiet:
+        why = f"bộ {manifest['_reference_only']} khác kiểu game, chỉ để tham khảo" if manifest.get("_reference_only") \
+            else "không có bộ tham chiếu"
+        print(f"[sim] {why}; công thức/bảng còn thiếu lấy từ bộ khởi đầu {manifest['_root']} (PROPOSED)", file=sys.stderr)
+    cfg = {}
+    base = manifest.get("model", {}).get("sim_config") if manifest else None
+    if base and os.path.isfile(os.path.join(manifest["_root"], base)):
+        cfg = {k: v for k, v in (yaml.safe_load(open(os.path.join(manifest["_root"], base), encoding="utf-8")) or {}).items()
+               if k not in ("rules_ref", "tables")}
+    cfg.update(user)
+    cfg["_ref"] = manifest
+    cfg["_base"] = os.path.dirname(os.path.abspath(config_path or model_path))
+    cfg["_plugin"] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return cfg
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -114,22 +136,7 @@ def main():
     ap.add_argument("--ref", help="thư mục/zip bộ tham chiếu; mặc định theo IDLE_REF hoặc design/.ref")
     a = ap.parse_args()
     model = load_model(a.model)
-    user = yaml.safe_load(open(a.config, encoding="utf-8")) if a.config else {}
-    genre = user.get("genre") or genres()["default"]
-    manifest = effective_manifest(load_manifest(open_pack(a.ref) if a.ref else resolve_ref()), genre)
-    if manifest.get("_starter"):
-        why = f"bộ {manifest['_reference_only']} khác kiểu game, chỉ để tham khảo" if manifest.get("_reference_only") \
-            else "không có bộ tham chiếu"
-        print(f"[sim] {why}; công thức/bảng còn thiếu lấy từ bộ khởi đầu {manifest['_root']} (PROPOSED)", file=sys.stderr)
-    cfg = {}
-    base = manifest.get("model", {}).get("sim_config") if manifest else None
-    if base and os.path.isfile(os.path.join(manifest["_root"], base)):
-        cfg = {k: v for k, v in (yaml.safe_load(open(os.path.join(manifest["_root"], base), encoding="utf-8")) or {}).items()
-               if k not in ("rules_ref", "tables")}
-    cfg.update(user)
-    cfg["_ref"] = manifest
-    cfg["_base"] = os.path.dirname(os.path.abspath(a.config or a.model))
-    cfg["_plugin"] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cfg = build_cfg(a.config, a.model, a.ref)
     profiles = yaml.safe_load(open(a.profiles, encoding="utf-8"))["profiles"]
     os.makedirs(a.out, exist_ok=True)
     targets = cfg.get("targets", {})

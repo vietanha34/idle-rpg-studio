@@ -108,15 +108,31 @@ rounds:
     questions:
       - field: reference.use
         group: ref
-        q: "Use a reference pack (an analyzed sample game)?"
-        why: "With a pack, formulas, constants and tables come from it, with sources; without one, every number is a proposal checked by the simulator."
-        options: ["Yes, I'll give a folder or zip path", "No, design from scratch"]
-        default: "Yes, I'll give a folder or zip path"
+        q: "Where should formulas and tables come from?"
+        why: "The starter pack lets you continue now; every number is a proposal checked by the simulator. REA analyzes a similar game and exports a sourced reference pack (REA must be installed; runs in parallel). With an existing pack, numbers come from it, with sources."
+        options: ["Use the starter pack (PROPOSED numbers, continue now)", "RE a similar game with REA", "I already have a reference pack (folder or zip)"]
+        default: "Use the starter pack (PROPOSED numbers, continue now)"
         depth: core
         used_by: [interview, formulas, arsenal, progression, economy, simulator, originality]
         follow_up:
+          - field: reference.rea_game
+            when: "RE a similar game with REA"
+            q: "Which similar game should REA analyze?"
+            why: "Pick a game of the same type and pacing. The pack only supplies structure and the feel of the numbers; the game must stay original."
+            options: free
+            default: ask
+            depth: core
+            used_by: [interview]
+          - field: reference.rea_apk
+            when: "RE a similar game with REA"
+            q: "Path to that game's APK?"
+            why: "The skill runs `ref.py rea-request` to build the request for REA. No APK yet: leave it empty and fill it in rea_request.md later."
+            options: free
+            default: ask
+            depth: core
+            used_by: [interview]
           - field: reference.path
-            when: "Yes, I'll give a folder or zip path"
+            when: "I already have a reference pack (folder or zip)"
             q: "Path to the reference pack?"
             why: "The skill runs `ref.py set <path>`, which writes design/.ref. A zip is extracted next to the zip file."
             options: free
@@ -124,7 +140,7 @@ rounds:
             depth: core
             used_by: [interview]
           - field: reference.strictness
-            when: "Yes, I'll give a folder or zip path"
+            when: ["RE a similar game with REA", "I already have a reference pack (folder or zip)"]
             q: "How closely should we follow the reference pack?"
             why: "Keeping it as is gives a source for every number and balance proven in the wild; the more you tweak, the more you rely on the simulator."
             options: ["Keep formulas and constants, rename only (studio standard)", "Keep the framework, allow number tweaks with logged decisions", "Ideas only"]
@@ -133,7 +149,7 @@ rounds:
             depth: core
             used_by: [formulas, arsenal, progression, economy, monetization, simulator]
           - field: reference.borrow
-            when: "Yes, I'll give a folder or zip path"
+            when: ["RE a similar game with REA", "I already have a reference pack (folder or zip)"]
             q: "Which parts to take from the pack? (multiple choice)"
             options: ["Combat and upgrade formulas", "Weapons, gacha, merge", "Waves, stages, bosses, Rebirth", "Economy and ads", "IAP, shop, pass", "FTUE and feature unlock schedule", "LiveOps and missions"]
             multi: true

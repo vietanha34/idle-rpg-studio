@@ -12,7 +12,7 @@
 | 05 Công thức | `05_formulas.md` | mọi công thức (LaTeX), nguồn tham chiếu, nhãn tin cậy, PROPOSED | `steps/06_formulas/*` |
 | 06 Tiến trình | `06_progression.md` | stage, wave, boss, Rebirth, chế độ phụ, offline | `steps/07_progression/*` |
 | 07 Kinh tế và IAP | `07_economy_iap.md` | tiền tệ, nguồn/chỗ tiêu, quảng cáo, gói, shop, pass, VIP | `steps/08_economy/*`, `steps/09_monetization/*` |
-| 08 Hành trình người chơi | `08_player_journey.md` | FTUE, dòng thời gian D0–D30, nạp lần đầu, mốc kẹt + cách gỡ, VIP, quay lại | `steps/11_journey/*` |
+| 08 Hành trình người chơi | `08_player_journey.md` | FTUE, kịch bản mở khoá và tân thủ (UnlockRules, OnboardingFlow, sơ đồ mermaid), dòng thời gian D0–D30, nạp lần đầu, mốc kẹt + cách gỡ, VIP, quay lại | `steps/11_journey/*` |
 | 09 LiveOps | `09_liveops.md` | lịch 12 tuần, nhiệm vụ, pass, sự kiện, giữ chân | `steps/12_liveops/liveops.md`, `steps/12_liveops/LiveOpsCalendar.csv` |
 | 10 Analytics | `10_analytics.md` | KPI, event, funnel, remote config, A/B | `steps/13_analytics/*` |
 | 11 Art và audio | `11_art_audio.md` | art bible, màn hình, danh sách asset/âm thanh (tóm tắt) | `steps/14_art/*` |

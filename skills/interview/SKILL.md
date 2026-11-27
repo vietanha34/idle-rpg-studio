@@ -21,11 +21,20 @@ Nếu `$D/steps/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ h
 1. **Mở đầu**: hỏi một câu tự do "Kể ý tưởng game trong 1–3 câu" (nếu người dùng đã kể trong lời gọi thì bỏ qua). Từ câu trả lời, điền sẵn các trường suy ra được (ví dụ "mèo phi công bảo vệ hành tinh lạ" → `story.hero`, `fantasy.player_role`).
 2. **Kiểu game** (vòng `genre`): lựa chọn theo `label` trong `$ROOT/references/genres.yaml`. Ghi `gameplay.genre` = id của kiểu. Từ đây bỏ mọi câu nằm trong `skip_questions` của kiểu đó, và đọc ghi chú `notes` của kiểu (mục `## interview`). Không chắc kiểu nào thì chọn kiểu gần nhất và ghi D-entry.
 3. **Bộ tham chiếu** (vòng `reference` của `interview.yaml`), trước mọi câu khác:
-   - `python3 $ROOT/scripts/ref.py show`. Đã có bộ: lựa chọn đầu là "Giữ bộ đang dùng: <name> (Đề xuất)".
+   - `python3 $ROOT/scripts/ref.py show`. Đã có bộ cùng kiểu game: lựa chọn đầu là "Giữ bộ đang dùng: <name> (Đề xuất)", rồi tới các lựa chọn dưới đây.
+   - Chưa có bộ cùng kiểu game: hỏi câu `reference.use` một lần (AskUserQuestion), ba lựa chọn theo thứ tự của `interview.yaml`:
+     1. **Dùng bộ khởi đầu (số PROPOSED, đi tiếp ngay)** (Đề xuất): `python3 $ROOT/scripts/ref.py none`; bỏ các câu con `reference.*`; ở các câu sau, bỏ lựa chọn "Theo bộ tham chiếu". Skill 06 và simulator tự dùng bộ khởi đầu của kiểu game (`ref.py starter --genre <id>`) hoặc công thức mặc định của model.
+     2. **RE một game tương tự bằng REA**: hỏi `reference.rea_game` và `reference.rea_apk` cùng một lượt. Rồi:
+        - `python3 $ROOT/scripts/ref.py rea-status`. `missing` hoặc `unknown`: đưa lệnh cài trong `$ROOT/references/rea.yaml` (`install`, mặc định `npx rea-agents@latest setup`), nhắc khởi động lại Claude Code sau khi cài, và yêu cầu engine trong `requirements`.
+        - `python3 $ROOT/scripts/ref.py rea-request --game "<rea_game>" --genre <gameplay.genre> [--apk <rea_apk>]`: ghi `$D/.studio/rea_request.md` (yêu cầu theo chuẩn `$ROOT/references/ref_pack_spec.md`, thư mục xuất mặc định `~/idle-ref-packs/<slug>`, ngoài repo).
+        - Phiên có tool `mcp__rea__*` hoặc skill `reverse-engineer-anything` (`skill` trong `rea.yaml`): gọi skill đó với nội dung `rea_request.md`, chạy nền nếu được. Không có: đưa người dùng đường dẫn `rea_request.md` để giao cho REA.
+        - Trong lúc chờ, chạy tiếp như lựa chọn 1 (`ref.py none`, bộ khởi đầu). Ghi `meta.reference_pending: rea` và `meta.rea_request: <đường dẫn>` vào answers.yaml.
+        - Khi bộ về: `ref.py set <thư mục xuất>` rồi `ref.py check --genre <gameplay.genre> --sim`; sạch thì xoá `meta.reference_pending` và đề nghị người dùng chạy lại từ bước 06 (`/idle:studio rerun formulas`).
+     3. **Tôi đã có bộ tham chiếu (thư mục hoặc zip)**: hỏi `reference.path`, làm như mục dưới.
    - Người dùng đưa đường dẫn (thư mục hoặc zip): chạy `python3 $ROOT/scripts/ref.py set <đường dẫn>` ở gốc repo game. Lỗi "Không thấy ref.yaml" thì báo và hỏi lại. `set` in dòng `ERR` nếu bộ có lỗi: chạy `python3 $ROOT/scripts/ref.py check` (thêm `--genre <gameplay.genre>` khi đã biết), tóm tắt lỗi cho người dùng và hỏi dùng tiếp hay sửa bộ trước. Xong thì đọc `ref.yaml`, file `rules` và `ref.py note interview` của bộ.
-   - Không dùng: `python3 $ROOT/scripts/ref.py none`; bỏ các câu con `reference.*`; ở các câu sau, bỏ lựa chọn "Theo bộ tham chiếu".
-   - So `genre` của bộ (dòng `genre:` trong `ref.py show`) với `gameplay.genre`. Khác nhau: nói rõ bộ chỉ dùng được như "Chỉ tham khảo" (`references/rules.md` §1.6), đề xuất đổi sang bộ cùng kiểu nếu người dùng có.
-   - Hỏi tiếp `reference.strictness` và (chế độ sâu) `reference.borrow`.
+   - So `genre` của bộ (dòng `genre:` trong `ref.py show`) với `gameplay.genre`. Khác nhau: nói rõ bộ chỉ dùng được như "Chỉ tham khảo" (`references/rules.md` §1.6), rồi hỏi câu `reference.use` như trên.
+   - Mọi bộ (có sẵn hay do REA xuất) chỉ để lấy cấu trúc và cảm giác số; game vẫn phải nguyên bản (`references/rules.md` §4). Nói một dòng này khi người dùng chọn lựa chọn 2 hoặc 3.
+   - Lựa chọn 2 và 3: hỏi tiếp `reference.strictness` và (chế độ sâu) `reference.borrow`. Ghi lựa chọn của `reference.use` vào answers.yaml như mọi câu khác.
 4. **Chọn độ sâu**: hỏi một câu "Hỏi sâu (Đề xuất, khoảng 80 câu, 15–20 lượt)" / "Hỏi nhanh (chỉ câu `depth: core`, khoảng 45 câu)". Câu `deep` bị bỏ ở chế độ nhanh vẫn ghi giá trị `default` vào answers.yaml và đánh dấu `_defaulted` trong `meta`.
 5. **Vòng 0 · Chuẩn studio, hỏi từng mục**: không gom thành một câu "Giữ chuẩn studio".
    - Câu `always_ask: true` (engine, phong cách art) luôn hỏi thành câu riêng trong mọi chế độ, kể cả Hỏi nhanh và khi có bộ tham chiếu. Không bao giờ ghi mặc định im lặng cho hai câu này.
@@ -40,7 +49,7 @@ Nếu `$D/steps/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ h
    - Mỗi lượt là một `group` của một vòng, tối đa 4 câu (AskUserQuestion). Đầu lượt nói một dòng vòng này để làm gì.
    - Lựa chọn mặc định đặt đầu, ghi "(Đề xuất)"; luôn cho tự nhập. `multi: true` thì bật chọn nhiều.
    - Bỏ câu đã điền ở bước 1. Câu `default: ask` không có đề xuất thì đưa 2–3 gợi ý cụ thể theo ý tưởng của người dùng (ví dụ mèo phi công → "Mèo cam phi công tàu trinh sát, tự tin hơi lố").
-   - **Câu con** (`follow_up`): ngay sau khi có câu trả lời của câu cha, nếu `when` khớp (hoặc `*`) thì đưa câu con vào lượt kế tiếp.
+   - **Câu con** (`follow_up`): ngay sau khi có câu trả lời của câu cha, nếu `when` khớp (`when` là danh sách thì khớp một phần tử; hoặc `*`) thì đưa câu con vào lượt kế tiếp.
    - **Đào sâu câu tự do**: với mỗi câu trả lời tự nhập ngắn hơn 8 từ hoặc chung chung ("vui", "hay"), hỏi thêm đúng một câu "cụ thể hơn: ví dụ một khoảnh khắc trong game?" kèm 3 gợi ý.
    - Cuối mỗi vòng, tóm lại 2–3 dòng điều vừa chốt; người dùng sửa thì sửa ngay.
 7. **Dò mâu thuẫn**: sau vòng 6, tìm tối đa 3 chỗ mâu thuẫn (ví dụ phiên 2–5 phút nhưng muốn truyện nhiều lời thoại; áp lực kiếm tiền "nhẹ" nhưng muốn VIP mạnh) và hỏi lại.

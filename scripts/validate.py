@@ -105,6 +105,8 @@ def main():
                         issues.append(("ERROR", name, i, f"{c}={x} < min {cs['min']}"))
                     if "max" in cs and x > cs["max"]:
                         issues.append(("ERROR", name, i, f"{c}={x} > max {cs['max']}"))
+                if cs.get("enum") and x not in cs["enum"]:
+                    issues.append(("ERROR", name, i, f"{c}='{v}' không thuộc {'|'.join(map(str, cs['enum']))}"))
                 fk = cs.get("fk")
                 if fk:
                     ft, fc = fk.split(".")

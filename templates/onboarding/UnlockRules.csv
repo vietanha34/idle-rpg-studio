@@ -1,0 +1,6 @@
+feature,condition,ui_before,used_when,hint_text_key,unlock_notice_key,story_reason,_source
+Upgrade,step.intro,hidden,,,unlock.upgrade.notice,Người gác cổng trao cho tân binh bàn rèn ngay sau lời chào.,PROPOSED: ví dụ mẫu
+Draw,"reached(1, 3)",locked_hint,,unlock.draw.hint,unlock.draw.notice,Hạ trùm đầu tiên thì kho vũ khí của đồn mới chịu mở cửa.,PROPOSED: ví dụ mẫu
+Merge,draws >= 2,hidden,,,unlock.merge.notice,"Có hai món giống nhau, thợ rèn mới chỉ cách nung chảy chúng thành một.",PROPOSED: ví dụ mẫu
+Rebirth,reached(13),teaser,,unlock.rebirth.hint,unlock.rebirth.notice,"Ở stage 13 người chơi gặp ngọn hải đăng cũ, nơi có thể đốt lại ngọn lửa từ đầu.",PROPOSED: ví dụ mẫu
+DailyQuest,day >= 2 AND rebirths >= 1,locked_hint,flag.quest_claimed == 1,unlock.dailyquest.hint,unlock.dailyquest.notice,Hội thợ săn chỉ giao việc hằng ngày cho người đã tái sinh một lần.,PROPOSED: ví dụ mẫu

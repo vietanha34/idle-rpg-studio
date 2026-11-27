@@ -31,6 +31,7 @@ Open Claude Code in the repo of a new game (or an empty folder), then:
 /idle:handoff                      # (optional) exports the handoff pack for dev/harness when needed
 /idle:ref ~/packs/my-ref.zip       # checks a reference pack before using it
 /idle:diff                         # re-runs the simulator after a change and compares before/after
+/idle:playground                   # play page: battle, upgrades, tuning sliders, onboarding script
 ```
 
 The first time you run `all`, the studio asks for a **run mode** (change it later with `/idle:studio mode`):
@@ -77,7 +78,7 @@ Folders created with version ≤ 0.5.2 (old layout): run `python3 <plugin>/scrip
 | 08 | economy | C | `data/{Currency,Sources,Sinks,AdPlacement}.csv` |
 | 09 | monetization | C | `data/{IAPPacks,ShopProduct,Pass,VipTiers}.csv` |
 | 10 | simulator | D Validation | `steps/10_sim/out/*`, `steps/10_sim/sim_report.md` |
-| 11 | player-journey | D | `steps/11_journey/{journey.md,FTUE.csv,StuckFixes.csv,OfferTriggers.csv}` |
+| 11 | player-journey | D | `steps/11_journey/{journey.md,FTUE.csv,UnlockRules.csv,OnboardingFlow.csv,onboarding_check.md,StuckFixes.csv,OfferTriggers.csv}` |
 | 12 | liveops | E Operations | `steps/12_liveops/LiveOpsCalendar.csv`, `data/MissionInfo.csv` |
 | 13 | analytics | E | `steps/13_analytics/{kpi.md,events.csv,remote_config.csv,ab_tests.md}` |
 | 14 | art-audio-brief | E | `steps/14_art/{art_bible.md,AssetList.csv,AudioList.csv,screens.md}` |
@@ -150,8 +151,10 @@ The `defense_shooter` type has a starter pack in `starter/defense_shooter/`: `ru
 | `originality_scan.py` | scans for names, trademarks and asset keys of the reference game (per `ref.yaml` and the glossary) |
 | `ref.py` | points to, shows and reads the reference pack; `ref.py starter` prints the starter pack; `ref.py check` checks a pack (`ref_check.py`) |
 | `sim_core.py` + `default_model.py` | 30-day progression simulator, multiple player profiles, milestones, stuck points, ±20% deviation gate; the game's formulas plug in through `rules_ref.py` |
+| `onboarding_check.py` | checks step 11's `UnlockRules.csv` and `OnboardingFlow.csv`: static checks of expressions and flow, then replays the sim model per profile through every choice branch; writes `onboarding_check.md` (mermaid diagram) and `.json` |
 | `check_i18n.py` | checks that `interview.en.yaml` has the same structure as `interview.yaml` |
 | `sim_html.py` | simulator results → one HTML page (works offline, light/dark, readable on a phone) to view or share with the team |
+| `playground.py` | single-file HTML play page: battle view with DPS/HP/boss, upgrades, draw/merge, Rebirth, offline, ×1–×1000 speed, charts, tuning sliders with export; runs the onboarding script in the page (`/idle:playground`) |
 | `sim_diff.py` | `snapshot` / `compare` / `run`: compares simulator results before/after a change and lists the steps to re-run (`/idle:diff`) |
 
 ## Testing
@@ -162,11 +165,11 @@ The `defense_shooter` type has a starter pack in `starter/defense_shooter/`: `ru
 ## Folders
 
 - `skills/<name>/SKILL.md`: the 18 skills.
-- `commands/`: the `/idle:handoff`, `/idle:ref` and `/idle:diff` commands.
+- `commands/`: the `/idle:handoff`, `/idle:ref`, `/idle:diff` and `/idle:playground` commands.
 - `starter/`: starter packs per game type.
 - `tests/`, `evals/`: script tests and skill behavior tests.
 - `references/`: shared rules, step order (`pipeline.yaml`), interview question banks, studio standards, design principles, GDD outline, handoff prompt template.
-- `templates/`: table schemas, design folder skeleton, simulator config.
+- `templates/`: table schemas, design folder skeleton, simulator config, unlock and onboarding script samples (`templates/onboarding/`).
 
 ## Known limitations
 
@@ -175,6 +178,12 @@ The `defense_shooter` type has a starter pack in `starter/defense_shooter/`: `ru
 
 ## Changelog
 
+- **0.8.0**:
+  - Unlock and onboarding script (step 11): `UnlockRules` (when each feature unlocks, UI before unlock, story reason) and `OnboardingFlow` (state machine: dialog, pointer, block, forced A/B choice, reward, unlock, resume rules), templates in `templates/onboarding/`.
+  - `onboarding_check.py`: static checks of expressions and flow, then replays the sim model through every choice branch: features that never unlock, unlocked but unused, used before unlock, stuck steps, long blocks, ContentsOpen mismatch; mermaid diagram for the GDD.
+  - `/idle:playground`: single-file play page for every genre (tables precomputed with the real formulas), with tuning sliders and the onboarding script running in the page.
+  - No reference pack: the interview offers the starter pack, reverse engineering a similar game with REA (`ref.py rea-status`, `rea-request`), or an existing pack. Pack standard in `references/ref_pack_spec.md`, skeleton in `templates/ref_pack/`.
+  - Schemas support `enum` (validated, Excel dropdown).
 - **0.7.0**:
   - Starter pack `starter/defense_shooter/` (rules_ref.py, weapon and wave tables, tuned PROPOSED numbers): the simulator runs without a reference pack; the resource-depletion defaults are also tuned to pass the milestone gate.
   - New game type `hero_squad` (hero team, summons, star ups, AFK chest) with its own simulator model.

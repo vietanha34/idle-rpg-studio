@@ -31,6 +31,7 @@ Mở Claude Code ở repo của game mới (hoặc một thư mục trống), r�
 /idle:handoff                      # (tuỳ chọn) xuất gói bàn giao cho dev/harness khi cần
 /idle:ref ~/packs/my-ref.zip       # kiểm tra một bộ tham chiếu trước khi dùng
 /idle:diff                         # chạy lại simulator sau khi đổi số, so trước/sau
+/idle:playground                   # trang chơi thử: màn đánh, nâng cấp, thanh trượt chỉnh số, kịch bản tân thủ
 ```
 
 Lần đầu chạy `all`, studio hỏi **chế độ chạy** (đổi lại bằng `/idle:studio mode`):
@@ -75,7 +76,7 @@ Thư mục tạo bằng bản ≤ 0.5.2 (bố cục cũ): chạy `python3 <plugi
 | 08 | economy | C | `data/{Currency,Sources,Sinks,AdPlacement}.csv` |
 | 09 | monetization | C | `data/{IAPPacks,ShopProduct,Pass,VipTiers}.csv` |
 | 10 | simulator | D Kiểm chứng | `steps/10_sim/out/*`, `steps/10_sim/sim_report.md` |
-| 11 | player-journey | D | `steps/11_journey/{journey.md,FTUE.csv,StuckFixes.csv,OfferTriggers.csv}` |
+| 11 | player-journey | D | `steps/11_journey/{journey.md,FTUE.csv,UnlockRules.csv,OnboardingFlow.csv,onboarding_check.md,StuckFixes.csv,OfferTriggers.csv}` |
 | 12 | liveops | E Vận hành | `steps/12_liveops/LiveOpsCalendar.csv`, `data/MissionInfo.csv` |
 | 13 | analytics | E | `steps/13_analytics/{kpi.md,events.csv,remote_config.csv,ab_tests.md}` |
 | 14 | art-audio-brief | E | `steps/14_art/{art_bible.md,AssetList.csv,AudioList.csv,screens.md}` |
@@ -150,6 +151,8 @@ Kiểu `defense_shooter` có bộ khởi đầu trong `starter/defense_shooter/`
 | `ref.py` | trỏ, xem, đọc bộ tham chiếu; `ref.py starter` in bộ khởi đầu; `ref.py check` kiểm một bộ (`ref_check.py`) |
 | `sim_html.py` | kết quả simulator → một trang HTML (chạy offline, sáng/tối, đọc được trên điện thoại) để xem hoặc đăng cho đội |
 | `sim_diff.py` | `snapshot` / `compare` / `run`: so kết quả simulator trước/sau một thay đổi, liệt kê bước cần chạy lại (lệnh `/idle:diff`) |
+| `onboarding_check.py` | kiểm `UnlockRules.csv` và `OnboardingFlow.csv` của bước 11: kiểm tĩnh biểu thức và luồng, rồi chạy lại model sim theo hồ sơ qua mọi nhánh lựa chọn; ghi `onboarding_check.md` (sơ đồ mermaid) và `.json` |
+| `playground.py` | trang HTML một file để chơi thử thiết kế: màn đánh có DPS/HP/boss, nâng cấp, rút/gộp, Rebirth, offline, tốc độ ×1–×1000, biểu đồ, thanh trượt chỉnh hệ số và xuất ra; chạy kịch bản tân thủ ngay trên trang (lệnh `/idle:playground`) |
 | `check_i18n.py` | kiểm `interview.en.yaml` cùng cấu trúc với `interview.yaml` |
 | `sim_core.py` + `default_model.py` | simulator tiến trình 30 ngày, nhiều hồ sơ người chơi, mốc, điểm kẹt, cổng sai lệch ±20%; công thức của game cắm vào qua `rules_ref.py` |
 
@@ -161,11 +164,11 @@ Kiểu `defense_shooter` có bộ khởi đầu trong `starter/defense_shooter/`
 ## Thư mục
 
 - `skills/<tên>/SKILL.md`: 18 skill.
-- `commands/`: lệnh `/idle:handoff`, `/idle:ref`, `/idle:diff`.
+- `commands/`: lệnh `/idle:handoff`, `/idle:ref`, `/idle:diff`, `/idle:playground`.
 - `starter/`: bộ khởi đầu theo kiểu game.
 - `tests/`, `evals/`: kiểm thử script và kiểm thử hành vi skill.
 - `references/`: quy tắc chung, thứ tự các bước (`pipeline.yaml`), bộ câu hỏi phỏng vấn, chuẩn studio, nguyên tắc thiết kế, khung GDD, mẫu prompt bàn giao.
-- `templates/`: schema các bảng, khung thư mục thiết kế, cấu hình simulator.
+- `templates/`: schema các bảng, khung thư mục thiết kế, cấu hình simulator, mẫu kịch bản mở khoá và tân thủ (`templates/onboarding/`).
 
 ## Giới hạn đã biết
 
@@ -174,6 +177,12 @@ Kiểu `defense_shooter` có bộ khởi đầu trong `starter/defense_shooter/`
 
 ## Thay đổi
 
+- **0.8.0**:
+  - Kịch bản mở khoá và tân thủ (bước 11): bảng `UnlockRules` (tính năng mở khi nào, UI trước khi mở, lý do cốt truyện) và `OnboardingFlow` (máy trạng thái: lời thoại, chỉ tay, chặn, bắt buộc chọn A/B, quà, mở khoá, xử lý khi thoát giữa chừng), mẫu trong `templates/onboarding/`.
+  - `onboarding_check.py`: kiểm tĩnh biểu thức và luồng, rồi chạy lại model sim qua mọi nhánh lựa chọn: tính năng không mở, mở mà lâu không dùng, model cho dùng trước khi mở, bước kẹt, chặn quá lâu, lệch ContentsOpen; sơ đồ mermaid cho GDD.
+  - `/idle:playground`: trang chơi thử một file cho mọi kiểu game (bảng tính sẵn bằng công thức thật), có thanh trượt chỉnh số và chạy kịch bản tân thủ trên trang.
+  - Không có bộ tham chiếu: phỏng vấn hỏi dùng bộ khởi đầu, RE một game tương tự bằng REA (`ref.py rea-status`, `rea-request`), hoặc trỏ tới bộ đã có. Chuẩn bộ tham chiếu `references/ref_pack_spec.md` và khung `templates/ref_pack/` để REA xuất đúng định dạng.
+  - Schema có `enum` (kiểm trong validate, dropdown trong Excel).
 - **0.7.0**:
   - Bộ khởi đầu `starter/defense_shooter/` (rules_ref.py, bảng vũ khí và wave, số PROPOSED đã chỉnh): simulator chạy được khi chưa có bộ tham chiếu; số mặc định của kiểu cạn tài nguyên cũng đã chỉnh để qua cổng mốc.
   - Kiểu game mới `hero_squad` (đội anh hùng, triệu hồi, lên sao, rương AFK) với model simulator riêng.

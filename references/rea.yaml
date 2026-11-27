@@ -1,0 +1,17 @@
+# Cấu hình REA (reverse engineering agent, https://github.com/morluto/rea, MIT, npm `rea-agents`): dùng để tạo
+# bộ tham chiếu khi chưa có. Đây là chỗ cấu hình duy nhất; scripts/ref.py (rea-request, rea-status) và các
+# SKILL.md đọc file này. Chuẩn đầu ra REA phải xuất: references/ref_pack_spec.md.
+# Mẫu yêu cầu: templates/ref_pack/REA_REQUEST.md.
+rea:
+  plugin: rea
+  repo: https://github.com/morluto/rea
+  # Cài cho Claude Code: chọn agent, duyệt, rồi khởi động lại Claude Code. Lệnh ghi mcpServers.rea vào
+  # ~/.claude.json và cài skill vào ~/.claude/skills/.
+  install: "npx rea-agents@latest setup"
+  install_skill_only: "npx skills add morluto/rea --skill reverse-engineer-anything"
+  skill: reverse-engineer-anything           # skill của REA trong phiên Claude Code
+  mcp_server: rea                            # MCP server, tool dạng mcp__rea__*
+  doctor: "rea doctor --json"                # kiểm sức khoẻ: engine, Node.js
+  # Phân tích native sâu cần một engine: Hopper, Ghidra 12.x + JDK 21 (GHIDRA_INSTALL_DIR, JAVA_HOME), IDA hoặc
+  # Kuna; cần Node.js/npm.
+  requirements: "Node.js/npm; engine native: Hopper, Ghidra 12.x + JDK 21 (GHIDRA_INSTALL_DIR, JAVA_HOME), IDA hoặc Kuna"

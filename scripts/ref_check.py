@@ -132,7 +132,8 @@ def check(root, genre=None, sim=False):
     skills = sorted(x for x in os.listdir(os.path.join(PLUGIN, "skills")) if not x.startswith("."))
     notes = []
     if m.get("notes_dir") and os.path.isdir(_path(m, m["notes_dir"])):
-        notes = sorted(f[:-3] for f in os.listdir(_path(m, m["notes_dir"])) if f.endswith(".md"))
+        notes = sorted(f[:-3] for f in os.listdir(_path(m, m["notes_dir"]))
+                       if f.endswith(".md") and f[:-3].lower() != "readme" and not f.startswith("_"))
         unknown = [n for n in notes if n not in skills]
         if unknown:
             rep.warn("notes_dir", f"ghi chú không khớp skill nào (sai tên?): {unknown}")

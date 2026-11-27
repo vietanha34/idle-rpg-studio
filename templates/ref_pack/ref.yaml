@@ -1,0 +1,25 @@
+# Bản kê bộ tham chiếu. Chuẩn: references/ref_pack_spec.md của plugin `idle`.
+# Bộ này là PRIVATE: không commit vào repo công khai. Đường dẫn tương đối với thư mục chứa file này.
+kind: idle_reference_pack
+format: 1
+name: "Game X"                         # TODO: tên giả hoặc mã nội bộ của game mẫu
+description: "TODO: một câu về game mẫu và phiên bản đã phân tích."
+genre: defense_shooter                 # id trong references/genres.yaml của plugin (hoặc danh sách id)
+rules: rules.md                        # thứ tự nguồn, định dạng _source, nhãn tin cậy của bộ
+notes_dir: notes                       # notes/<skill>.md: ghi chú dữ liệu cho từng skill
+# glossary_seed: glossary_seed.yaml    # thuật ngữ gốc -> khái niệm chung (tuỳ chọn)
+# data_dirs: [data]                    # bảng config gốc đã xuất (tuỳ chọn)
+model:
+  rules_ref: model/rules_ref.py        # giao kèo theo genre (ref_pack_spec.md §4)
+  cases: model/cases.json              # ca kiểm số lấy từ game gốc (§5)
+  # sim_config: model/sim_config.yaml  # giá trị nền cho simulator (tuỳ chọn)
+  # api: {stage_health: GetStageHp}    # đổi tên hàm/hằng nếu rules_ref dùng tên khác tên chuẩn
+  # state_keys: {hard: gem, rebirth_cur: soul}   # đổi khoá state chuẩn
+tables:
+  weapon: tables/weapon.csv            # id, grade, variant, atk_damage, atk_speed, _source
+  wave: tables/wave.csv                # stage, level, wave_count, wave_duration, enemy_count, ...
+# columns:                             # đổi tên cột: {tên chuẩn: tên trong CSV}
+#   weapon: {atk_damage: damage}
+originality:
+  banned_terms: []                     # TODO: tên game, nhân vật, vật phẩm, tiền tệ của game mẫu
+# rea: {tool: rea, game_version: "", apk_sha256: "", date: ""}

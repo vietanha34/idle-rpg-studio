@@ -279,6 +279,46 @@ FTUE:
     analytics_event: {type: str}
     _source: {type: str, required: true}
 
+UnlockRules:
+  # Kịch bản mở khoá: mỗi tính năng một dòng. condition là biểu thức (xem scripts/onboarding_check.py):
+  # stage/level (đếm từ 1, vị trí cao nhất từng đạt), purchases, draws, merges, rebirths, play_min, day,
+  # step.<id>, choice.<id>, feature.<tên>, m.<số đo sim>, ms.<mốc sim>; nối bằng AND / OR / NOT.
+  dir: steps/11_journey
+  xlsx: Journey
+  key: feature
+  columns:
+    feature: {type: str, required: true}
+    condition: {type: str, required: true}
+    ui_before: {type: str, required: true, enum: [hidden, locked_hint, teaser]}
+    used_when: {type: str}
+    hint_text_key: {type: str}
+    unlock_notice_key: {type: str}
+    story_reason: {type: str}
+    _source: {type: str, required: true}
+
+OnboardingFlow:
+  # Kịch bản tân thủ dạng máy trạng thái: bước chạy theo next/branches, bắt đầu khi enter_when đúng,
+  # xong khi done_when đúng. type: dialog | point | block | choice | reward | unlock.
+  dir: steps/11_journey
+  xlsx: Journey
+  key: id
+  columns:
+    id: {type: str, required: true}
+    type: {type: str, required: true, enum: [dialog, point, block, choice, reward, unlock]}
+    enter_when: {type: str}
+    done_when: {type: str}
+    next: {type: str}
+    target: {type: str}
+    choice_options: {type: str}
+    branches: {type: str}
+    sets: {type: str}
+    resume: {type: str}
+    skippable: {type: bool}
+    max_min: {type: float, min: 0}
+    dialog_key: {type: str}
+    analytics_event: {type: str}
+    _source: {type: str, required: true}
+
 StuckFixes:
   dir: steps/11_journey
   xlsx: Journey

@@ -102,12 +102,19 @@ def add_sheet(wb, name, path, sch=None):
 
 
 def add_fk_dropdowns(infos):
-    """Danh sách thả xuống cho cột fk trỏ tới bảng có trong cùng workbook (bỏ qua cột kiểu list)."""
+    """Danh sách thả xuống cho cột enum và cột fk trỏ tới bảng có trong cùng workbook (bỏ qua cột kiểu list)."""
     by_name = {i["name"]: i for i in infos}
     for info in infos:
         spec = info["sch"].get("columns", {})
         for j, h in enumerate(info["head"], start=1):
             cs = spec.get(h, {})
+            if cs.get("enum"):
+                dv = DataValidation(type="list", formula1='"' + ",".join(map(str, cs["enum"])) + '"', allow_blank=True,
+                                    errorStyle="warning", error="Giá trị không thuộc danh sách", errorTitle="Danh sách")
+                letter = get_column_letter(j)
+                dv.add(f"{letter}2:{letter}{info['n'] + 1 + DV_SPARE}")
+                info["ws"].add_data_validation(dv)
+                continue
             fk = cs.get("fk")
             if not fk or cs.get("type") == "list" or "." not in fk:
                 continue

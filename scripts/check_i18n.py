@@ -4,7 +4,7 @@
     python3 scripts/check_i18n.py [interview.yaml] [interview.en.yaml]
 
 So: id và thứ tự vòng, field và thứ tự câu, khóa của từng câu, các khóa không dịch
-(field, group, depth, used_by, multi, studio, always_ask), số lựa chọn, `default` và `follow_up.when`
+(field, group, depth, used_by, multi, studio, always_ask), số lựa chọn, `default` và `follow_up.when` (một giá trị hoặc danh sách)
 trỏ cùng vị trí lựa chọn, khóa `option_desc`, độ dài `catalog`. Lệch thì in danh sách và thoát 1.
 """
 import os
@@ -69,10 +69,10 @@ def _check_question(path, a, b, parent_a, parent_b, errs):
         _check_value(path, "default", a["default"], b["default"], ao, bo, errs)
     if "when" in a and "when" in b:
         _check_value(path, "when", a["when"], b["when"], parent_a, parent_b, errs)
-        if a["when"] != "*" and _opt_index(parent_a, a["when"]) is None:
-            errs.append(f"{path}: when {a['when']!r} không có trong options của câu cha (bản gốc)")
-        if b["when"] != "*" and _opt_index(parent_b, b["when"]) is None:
-            errs.append(f"{path}: when {b['when']!r} không có trong options của câu cha (bản dịch)")
+        for w, opts, side in ((a["when"], parent_a, "bản gốc"), (b["when"], parent_b, "bản dịch")):
+            for x in (w if isinstance(w, list) else [w]):   # when là danh sách = khớp một trong các lựa chọn
+                if x != "*" and _opt_index(opts, x) is None:
+                    errs.append(f"{path}: when {x!r} không có trong options của câu cha ({side})")
     for side, q, opts in (("bản gốc", a, ao), ("bản dịch", b, bo)):
         for k in (q.get("option_desc") or {}):
             if _opt_index(opts, k) is None:

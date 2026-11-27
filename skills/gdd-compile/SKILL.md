@@ -23,6 +23,7 @@ description: Ghép toàn bộ thiết kế game Idle RPG thành GDD đầy đủ
    - Bảng nhỏ (≤ 15 dòng) đưa thẳng vào; bảng lớn tóm tắt + trỏ tới sheet trong `GameData.xlsx`.
    - Công thức dạng khối LaTeX, kèm nguồn (bộ tham chiếu hoặc PROPOSED) và nhãn tin cậy.
    - Sơ đồ (vòng chơi, điều hướng màn hình, FTUE) dạng mermaid.
+   - Tab Hành trình có mục "Kịch bản mở khoá và tân thủ": bảng `UnlockRules.csv`, các bước `OnboardingFlow.csv` và sơ đồ mermaid lấy từ `steps/11_journey/onboarding_check.md`.
    - Tên theo glossary; không tên gốc (chạy `originality_scan.py --path $D/gdd`).
 4. `output/gdd/00_overview.md` có bảng "Trạng thái thiết kế": mỗi bước, ngày xong, đã duyệt, PROPOSED còn chờ.
 5. **Xuất Claude Doc** (nếu phiên có connector Claude Docs và người dùng muốn): tạo một doc tên "<Tên game> · GDD", mỗi file `output/gdd/NN_*.md` một tab theo đúng thứ tự, đặt tab "00 Tổng quan" đầu tiên. Không có connector thì chỉ để Markdown và nói rõ.

@@ -92,15 +92,31 @@ rounds:
     questions:
       - field: reference.use
         group: ref
-        q: "Có dùng bộ tham chiếu (game mẫu đã phân tích) không?"
-        why: "Có bộ thì công thức, hằng số và bảng số được lấy từ bộ, có nguồn; không có thì mọi số là đề xuất và simulator kiểm."
-        options: ["Có, tôi đưa đường dẫn thư mục hoặc file zip", "Không, thiết kế từ đầu"]
-        default: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+        q: "Lấy công thức và bảng số từ đâu?"
+        why: "Bộ khởi đầu cho đi tiếp ngay, mọi số là đề xuất và simulator kiểm. REA phân tích một game tương tự và xuất bộ tham chiếu có nguồn (cần cài REA, chạy song song). Bộ có sẵn thì số lấy từ bộ, có nguồn."
+        options: ["Dùng bộ khởi đầu (số PROPOSED, đi tiếp ngay)", "RE một game tương tự bằng REA", "Tôi đã có bộ tham chiếu (thư mục hoặc zip)"]
+        default: "Dùng bộ khởi đầu (số PROPOSED, đi tiếp ngay)"
         depth: core
         used_by: [interview, formulas, arsenal, progression, economy, simulator, originality]
         follow_up:
+          - field: reference.rea_game
+            when: "RE một game tương tự bằng REA"
+            q: "Game tương tự nào để REA phân tích?"
+            why: "Chọn game cùng kiểu, cùng nhịp với game đang làm. Bộ chỉ lấy cấu trúc và cảm giác số; game vẫn phải nguyên bản."
+            options: free
+            default: ask
+            depth: core
+            used_by: [interview]
+          - field: reference.rea_apk
+            when: "RE một game tương tự bằng REA"
+            q: "Đường dẫn APK của game đó?"
+            why: "Skill chạy `ref.py rea-request` để tạo yêu cầu cho REA. Chưa có APK thì để trống, điền sau trong rea_request.md."
+            options: free
+            default: ask
+            depth: core
+            used_by: [interview]
           - field: reference.path
-            when: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+            when: "Tôi đã có bộ tham chiếu (thư mục hoặc zip)"
             q: "Đường dẫn bộ tham chiếu?"
             why: "Skill chạy `ref.py set <đường dẫn>`, ghi vào design/.ref. Zip được giải nén cạnh file zip."
             options: free
@@ -108,7 +124,7 @@ rounds:
             depth: core
             used_by: [interview]
           - field: reference.strictness
-            when: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+            when: ["RE một game tương tự bằng REA", "Tôi đã có bộ tham chiếu (thư mục hoặc zip)"]
             q: "Bám bộ tham chiếu tới mức nào?"
             why: "Giữ nguyên thì có nguồn cho mọi số và cân bằng đã được kiểm ngoài thực tế; càng chỉnh nhiều càng phải dựa vào simulator."
             options: ["Giữ nguyên công thức và hằng số, chỉ đổi tên (chuẩn studio)", "Giữ khung, cho chỉnh số có ghi quyết định", "Chỉ tham khảo ý tưởng"]
@@ -117,7 +133,7 @@ rounds:
             depth: core
             used_by: [formulas, arsenal, progression, economy, monetization, simulator]
           - field: reference.borrow
-            when: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+            when: ["RE một game tương tự bằng REA", "Tôi đã có bộ tham chiếu (thư mục hoặc zip)"]
             q: "Lấy những phần nào từ bộ? (chọn nhiều)"
             options: ["Công thức chiến đấu và nâng cấp", "Vũ khí, gacha, gộp", "Wave, stage, boss, Rebirth", "Kinh tế và quảng cáo", "IAP, shop, pass", "FTUE và lịch mở tính năng", "LiveOps và nhiệm vụ"]
             multi: true

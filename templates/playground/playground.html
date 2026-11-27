@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__PG_TITLE__</title>
+<style>
+:root{--bg:#f7f7f5;--surface:#ffffff;--surface2:#f0efea;--text:#1c1c1a;--muted:#6b6b66;--line:#e3e2dd;--grid:#ecebe6;
+--ok:#1f7a4d;--ok-bg:#e3f3ea;--bad:#b3261e;--bad-bg:#fbe7e5;--warn:#8a5a00;--warn-bg:#fdf1d8;--accent:#2a62c9;--accent-ink:#ffffff;
+--c1:#2a62c9;--c2:#d9480f;--c3:#0f8a6e;--c4:#a3359b;--c5:#a87300;--c6:#5b5bd6;--c7:#c22e58;--c8:#4d6b2a;
+--lane:#eceae3;--lane2:#e2e0d8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--surface:#1e1e1c;--surface2:#262624;--text:#ecebe6;
+--muted:#a3a29c;--line:#34332f;--grid:#2a2926;--ok:#6fd39f;--ok-bg:#16342a;--bad:#ff8a80;--bad-bg:#3d1d1a;--warn:#f0c04a;--warn-bg:#3a2e12;
+--accent:#79a6ff;--accent-ink:#0e1a33;--c1:#79a6ff;--c2:#ff9159;--c3:#45d1ad;--c4:#e78ae0;--c5:#f0c04a;--c6:#a9a9ff;--c7:#ff86a8;--c8:#a6cf72;
+--lane:#22221f;--lane2:#2b2a27;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141413;--surface:#1e1e1c;--surface2:#262624;--text:#ecebe6;--muted:#a3a29c;--line:#34332f;--grid:#2a2926;
+--ok:#6fd39f;--ok-bg:#16342a;--bad:#ff8a80;--bad-bg:#3d1d1a;--warn:#f0c04a;--warn-bg:#3a2e12;--accent:#79a6ff;--accent-ink:#0e1a33;
+--c1:#79a6ff;--c2:#ff9159;--c3:#45d1ad;--c4:#e78ae0;--c5:#f0c04a;--c6:#a9a9ff;--c7:#ff86a8;--c8:#a6cf72;--lane:#22221f;--lane2:#2b2a27;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+main{max-width:1280px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:1.4rem;line-height:1.25;margin:0}
+h2{font-size:1rem;margin:0 0 8px}
+h3{font-size:.8rem;margin:0 0 4px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.muted{color:var(--muted)}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.badge{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;align-items:start}
+.col{display:grid;gap:12px;min-width:0}
+#battle{position:relative;padding:0;overflow:hidden}
+#cv{display:block;width:100%;height:250px}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.stat{background:var(--surface2);border-radius:8px;padding:6px 8px;min-width:0}
+.stat b{display:block;font-size:1.02rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stat.bad b{color:var(--bad)}.stat.ok b{color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row+.row{margin-top:8px}
+button,.btn{font:inherit;font-size:.86rem;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;
+padding:6px 10px;min-height:34px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);min-width:52px}
+.seg button:last-child{border-right:0}
+label.tog{display:inline-flex;gap:6px;align-items:center;font-size:.86rem;cursor:pointer;padding:4px 6px;border-radius:8px}
+input[type=number]{font:inherit;width:72px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);min-height:34px}
+.upg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.upg:first-of-type{border-top:0}
+.upg .nm{font-weight:600}.upg .sub{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.upg .bt{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.upg .bt button{min-width:44px;padding:5px 8px}
+.inv{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;max-height:132px;overflow:auto}
+.it{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;
+color:#fff;position:relative;border:2px solid transparent}
+.it.eq{border-color:var(--text)}
+.it small{position:absolute;right:1px;bottom:-1px;font-size:.6rem;font-weight:600}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:2px 8px;align-items:center;margin:6px 0}
+.sl label{font-size:.82rem}.sl output{font-variant-numeric:tabular-nums;text-align:right;font-size:.82rem;font-weight:600}
+.sl input{grid-column:1 / -1;width:100%;accent-color:var(--accent)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin-top:12px}
+.charts svg{display:block;width:100%;height:auto}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:var(--muted);stroke-width:1}
+svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+svg .l1{fill:none;stroke:var(--c1);stroke-width:2;stroke-linejoin:round}
+svg .l2{fill:none;stroke:var(--c2);stroke-width:2;stroke-linejoin:round}
+svg .d1{fill:var(--c1)}svg .d2{fill:var(--c2)}svg .d3{fill:var(--c3)}svg .dm{fill:var(--muted)}
+.lg{font-size:.78rem;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+.lg i{display:inline-block;width:10px;height:3px;vertical-align:middle;margin-right:4px}
+.warns{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.warns li{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:.86rem}
+.warns li.none{background:var(--ok-bg);color:var(--ok)}
+.tune-now{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;margin:6px 0 0}
+textarea{width:100%;min-height:150px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--surface2);color:var(--text);
+border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+.notes{margin:0;padding-left:18px;font-size:.84rem;color:var(--muted)}
+.lower{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin-top:12px}
+.onb-now{font-weight:600;margin:6px 0 2px}
+#onb-log{max-height:220px;overflow:auto;margin-top:8px}
+#onb-log li{background:var(--surface2);color:var(--text)}
+#onb-log li.bad{background:var(--warn-bg);color:var(--warn)}
+body.pg-blocking main button:not(.pg-allow):not(.onb-ctl):not(#btn-play):not([data-speed]),
+body.pg-blocking main input:not(.onb-ctl){pointer-events:none;opacity:.35}
+.pg-locked{opacity:.35;pointer-events:none;filter:grayscale(1)}
+.pg-point{outline:3px solid var(--c2);outline-offset:3px;border-radius:8px;animation:pgp 1s ease-in-out infinite}
+@keyframes pgp{50%{outline-color:transparent}}
+#pg-dialog{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:50;padding:16px}
+#pg-dialog.open{display:flex}
+#pg-dialog .box{background:var(--surface);color:var(--text);border-radius:12px;max-width:440px;width:100%;padding:16px;border:1px solid var(--line)}
+#pg-dialog .box p{margin:6px 0 12px;white-space:pre-line}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;
+font-size:.86rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px)}
+#toast.on{opacity:1}
+footer{margin-top:20px;font-size:.78rem;color:var(--muted)}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){#cv{height:200px}h1{font-size:1.15rem}.seg button{min-width:44px;padding:6px 6px}
+.hud{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body>
+<main>
+<div class="head"><h1 id="pg-title">__PG_TITLE__</h1><span class="muted" id="pg-sub"></span>
+<span class="badge" title="Vòng lặp JS chạy trên bảng tính sẵn bằng model thật; không phải sim_core.">Xấp xỉ vòng lặp model</span></div>
+
+<div class="layout">
+<div class="col">
+<section class="card" id="battle"><canvas id="cv" aria-label="Màn chiến đấu mô phỏng"></canvas></section>
+<section class="card"><div class="hud" id="hud">
+<div class="stat" id="hud-power-box"><span id="lab-power">DPS</span><b id="hud-power">0</b></div>
+<div class="stat"><span id="lab-req">Cần</span><b id="hud-req">0</b></div>
+<div class="stat"><span id="lab-soft">Tiền</span><b id="hud-money">0</b></div>
+<div class="stat" id="hud-money2-box"><span id="lab-soft2">—</span><b id="hud-money2">0</b></div>
+<div class="stat"><span id="lab-hard">Tiền cứng</span><b id="hud-hard">0</b></div>
+<div class="stat" id="hud-meta-box" data-feature="Rebirth"><span id="lab-meta">Tiền Rebirth</span><b id="hud-meta">0</b></div>
+<div class="stat"><span>Vị trí / cao nhất</span><b id="hud-pos">0</b></div>
+<div class="stat"><span>Giờ chơi · ngày</span><b id="hud-time">0</b></div>
+</div></section>
+<section class="card" id="controls">
+<div class="row">
+<button id="btn-play" class="primary" aria-pressed="false">▶ Chạy</button>
+<div class="seg" role="group" aria-label="Tốc độ">
+<button id="btn-speed-1" data-speed="1" aria-pressed="true">×1</button><button id="btn-speed-10" data-speed="10" aria-pressed="false">×10</button><button id="btn-speed-100" data-speed="100" aria-pressed="false">×100</button><button id="btn-speed-1000" data-speed="1000" aria-pressed="false">×1000</button>
+</div>
+<span class="row" style="gap:4px"><input type="number" id="inp-jump" min="1" value="1" aria-label="Tới stage"><button id="btn-jump">Tới stage</button></span>
+</div>
+<div class="row">
+<label class="tog" data-feature="AutoBuy"><input type="checkbox" id="chk-autobuy"> Tự mua (tham lam như model)</label>
+<label class="tog" data-feature="Rebirth" id="lab-autorebirth"><input type="checkbox" id="chk-autorebirth"> Tự Rebirth</label>
+</div>
+<div class="row">
+<button id="btn-rebirth" data-feature="Rebirth">Rebirth</button>
+<button id="btn-offline" data-feature="Offline">Vắng mặt 8 giờ</button>
+<button id="btn-daily">Qua ngày mới</button>
+<button id="btn-reset">Chơi lại từ đầu</button>
+</div>
+</section>
+</div>
+
+<div class="col">
+<section class="card" id="upgrades" data-feature="Upgrade"><h2 id="h-upgrade">Nâng cấp</h2><div id="upg-list"></div></section>
+<section class="card" id="drawbox">
+<h2 id="h-inv">Kho</h2>
+<div class="row">
+<span data-feature="Draw" class="row" style="gap:6px"><button id="btn-draw">Rút</button><button id="btn-draw-10">Rút ×10</button></span>
+<span data-feature="Merge"><button id="btn-merge">Gộp</button></span>
+<span class="muted" id="draw-info"></span>
+</div>
+<div class="inv" id="inv-strip" aria-label="Kho"></div>
+</section>
+<section class="card" id="rbbox" data-feature="Rebirth"><h2>Nâng cấp vĩnh viễn (Rebirth)</h2><div id="rb-list"></div></section>
+</div>
+</div>
+
+<div class="charts">
+<section class="card"><h2>Vị trí cao nhất theo giờ chơi</h2><div id="ch-best"></div></section>
+<section class="card"><h2 id="h-wall">Tường: log sức mạnh vs log yêu cầu</h2><div id="ch-wall"></div>
+<div class="lg"><span><i style="background:var(--c2)"></i><span id="lg-req">yêu cầu</span></span><span><i style="background:var(--c1)"></i>sức mạnh khi tới vị trí</span></div></section>
+<section class="card"><h2>Khoảng giữa hai lần mua</h2><div id="ch-gap"></div>
+<div class="lg"><span><i style="background:var(--c3)"></i>từng lần mua</span><span><i style="background:var(--c2)"></i>trung vị mỗi giờ chơi</span></div></section>
+</div>
+
+<div class="lower">
+<section class="card" id="onb" hidden><h2>Kịch bản tân thủ</h2>
+<p class="muted" style="font-size:.8rem;margin:0 0 6px">Chạy OnboardingFlow + UnlockRules (<span id="onb-src"></span>) ngay trên trang: khoá tính năng, chỉ tay, chặn, hỏi lựa chọn.</p>
+<label class="tog onb-ctl"><input type="checkbox" id="chk-onb" class="onb-ctl" checked> Bật kịch bản</label>
+<p id="onb-now" class="onb-now"></p>
+<p id="onb-feat" class="muted" style="font-size:.8rem;margin:4px 0"></p>
+<div class="row"><button id="btn-onb-skip" class="onb-ctl">Bỏ qua bước</button><button id="btn-onb-quit" class="onb-ctl">Thoát giữa chừng (vắng 1 giờ)</button><button id="btn-onb-restart" class="onb-ctl">Chạy lại từ đầu</button></div>
+<ul class="warns" id="onb-log"></ul>
+</section>
+<section class="card"><h2>Cảnh báo (ngưỡng handbook)</h2><ul class="warns" id="warn-list"></ul></section>
+<section class="card" id="tune" data-feature="Tune"><h2>Chỉnh số trực tiếp</h2>
+<div id="sliders"></div>
+<p class="tune-now" id="tune-now"></p>
+<div class="row"><button id="btn-tune-reset">Đặt lại hệ số</button><button id="btn-export" class="primary">Xuất số đã chỉnh</button><button id="btn-copy">Chép</button></div>
+<p class="muted" style="font-size:.8rem;margin:6px 0">Đây là <b>danh sách hệ số nhân</b> chồng lên bảng của thiết kế, không phải sim_config dùng trực tiếp:
+áp tay từng hệ số vào chỗ ghi kèm rồi chạy lại simulator.</p>
+<textarea id="out-yaml" readonly aria-label="YAML hệ số đã chỉnh"></textarea>
+</section>
+<section class="card"><h2>Cách trang này chạy</h2><ul class="notes" id="pg-notes"></ul></section>
+</div>
+<footer id="pg-foot"></footer>
+</main>
+<div id="pg-dialog" role="dialog" aria-modal="true"><div class="box"><h2 id="pg-dialog-title"></h2><p id="pg-dialog-text"></p><div class="row" id="pg-dialog-btns"></div></div></div>
+<div id="toast" role="status"></div>
+<script type="application/json" id="pg-data">__PG_DATA__</script>
+<script type="application/json" id="pg-flow">__PG_FLOW__</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById('pg-data').textContent);
+var FLOW = null;
+try { FLOW = JSON.parse(document.getElementById('pg-flow').textContent); } catch (e) { FLOW = null; }
+var P = D.positions, NP = P.length, TERM = D.terms, CUR = D.currencies;
+var $ = function (id) { return document.getElementById(id); };
+
+// ---------- sự kiện / móc mở rộng ----------
+var handlers = {};
+function on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return function () { off(ev, fn); }; }
+function off(ev, fn) { var a = handlers[ev] || []; var i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }
+function emit(ev, payload) {
+  var a = (handlers[ev] || []).slice().concat(handlers['*'] || []);
+  for (var i = 0; i < a.length; i++) { try { a[i](payload, ev); } catch (e) { console.warn('PG handler', ev, e); } }
+}
+var locked = {};
+function featEls(name) { return document.querySelectorAll('[data-feature="' + name + '"]'); }
+function lockFeature(name, mode) {
+  locked[name] = mode || 'disable';
+  featEls(name).forEach(function (el) { if (locked[name] === 'hide') el.hidden = true; else el.classList.add('pg-locked');
+    el.setAttribute('aria-disabled', 'true'); });
+}
+function unlockFeature(name) {
+  delete locked[name];
+  featEls(name).forEach(function (el) { el.hidden = false; el.classList.remove('pg-locked'); el.removeAttribute('aria-disabled'); });
+}
+function isLocked(name) { return !!locked[name]; }
+function showDialog(opt) {
+  opt = typeof opt === 'string' ? { text: opt } : (opt || {});
+  return new Promise(function (resolve) {
+    $('pg-dialog-title').textContent = opt.title || '';
+    $('pg-dialog-text').textContent = opt.text || '';
+    var bx = $('pg-dialog-btns'); bx.innerHTML = '';
+    (opt.buttons || [{ label: 'OK', value: true }]).forEach(function (b, i) {
+      var el = document.createElement('button'); el.textContent = b.label; el.id = 'pg-dialog-btn-' + i;
+      if (i === 0) el.className = 'primary';
+      el.onclick = function () { $('pg-dialog').classList.remove('open'); resolve(b.value); };
+      bx.appendChild(el);
+    });
+    $('pg-dialog').classList.add('open');
+    var f = bx.querySelector('button'); if (f) f.focus();
+  });
+}
+var pointed = [];
+function pointAt(id) {
+  var el = typeof id === 'string' ? $(id) : id;
+  pointed.forEach(function (e) { e.classList.remove('pg-point'); }); pointed = [];
+  if (!el) return function () {};
+  el.classList.add('pg-point'); pointed.push(el);
+  try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  return function () { el.classList.remove('pg-point'); };
+}
+
+// ---------- số ----------
+function fmt(x) {
+  if (x === null || x === undefined || isNaN(x)) return '—';
+  if (!isFinite(x)) return '∞';
+  var a = Math.abs(x);
+  if (a >= 1e6) { var e = Math.floor(Math.log10(a)); var m = x / Math.pow(10, e); if (Math.abs(m) >= 9.995) { m /= 10; e++; }
+    return m.toFixed(2).replace('.', ',') + 'e' + e; }
+  if (a >= 1000) return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (a >= 100 || a === Math.round(a)) return String(Math.round(x));
+  return x.toFixed(a >= 10 ? 1 : 2).replace('.', ',');
+}
+function fmtT(s) {
+  if (s < 60) return fmt(s) + ' s';
+  if (s < 3600) return fmt(s / 60) + ' ph';
+  return fmt(s / 3600) + ' giờ';
+}
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function median(a) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); var k = b.length >> 1;
+  return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; }
+
+// ---------- hệ số chỉnh ----------
+var TUNE_DEF = [
+  { k: 'hp', label: TERM.hp + ' ×', log: true, min: -2, max: 2, step: 0.05, def: 0 },
+  { k: 'hpg', label: 'Tăng ' + TERM.hp + ' mỗi ' + TERM.stage.toLowerCase() + ' (HP × k^' + TERM.stage.toLowerCase() + ')', min: 0.9, max: 1.1, step: 0.002, def: 1 },
+  { k: 'boss', label: TERM.boss + ' ' + TERM.hp + ' ×', log: true, min: -2, max: 2, step: 0.05, def: 0 },
+  { k: 'reward', label: 'Thưởng ×', log: true, min: -2, max: 2, step: 0.05, def: 0 },
+  { k: 'cost', label: 'Giá ' + TERM.upgrade.toLowerCase() + ' ×', log: true, min: -2, max: 2, step: 0.05, def: 0 },
+  { k: 'costg', label: 'Tăng giá mỗi cấp (giá × c^cấp)', min: 0.95, max: 1.05, step: 0.001, def: 1 },
+  { k: 'odds', label: 'Tỉ lệ bậc cao khi ' + TERM.draw.toLowerCase() + ' ×', log: true, min: -2, max: 2, step: 0.05, def: 0 },
+  { k: 'offline', label: 'Hiệu suất ' + TERM.offline.toLowerCase() + ' ×', min: 0, max: 3, step: 0.05, def: 1 }
+];
+var T = {};
+function tval(d, v) { return d.log ? Math.pow(2, v) : v; }
+TUNE_DEF.forEach(function (d) { T[d.k] = tval(d, d.def); });
+
+// ---------- bảng hiệu lực ----------
+function hpAt(i) { var p = P[i]; return p.hp * T.hp * Math.pow(T.hpg, p.stage) * (p.boss ? T.boss : 1); }
+function rewardAt(i) { return P[i].reward * T.reward; }
+function reward2At(i) { return (P[i].reward2 || 0) * T.reward; }
+function reqAt(i) {
+  var c = D.combat, h = hpAt(i);
+  if (c.mode === 'window' && P[i].window) return h / P[i].window;
+  if (c.mode === 'none' && c.ref_seconds) return h / c.ref_seconds;
+  return h;
+}
+function firstOfStage(i) { var s = P[i].stage; while (i > 0 && P[i - 1].stage === s) i--; return i; }
+function teamCount() { return Math.min(S.inv.length, unitsCount()); }
+function upCost(u, lv, two) {
+  var arr = two ? u.cost2 : u.cost; if (!arr || lv >= arr.length) return two ? 0 : Infinity;
+  var c = arr[lv] * T.cost * Math.pow(T.costg, lv);
+  if (u.scale === 'per_unit') c *= Math.max(1, teamCount());
+  return c;
+}
+function upCap(u) {
+  var cap = u.max_lv;
+  if (u.cap_by_stars) { var t = team(); var ms = t.length ? Math.min.apply(null, t.map(function (h) { return h.s; })) : 0;
+    cap = Math.min(cap, u.cap_by_stars[Math.min(ms, u.cap_by_stars.length - 1)]); }
+  return cap;
+}
+
+// ---------- state ----------
+var S;
+function freshState() {
+  var s = { t: 0, wall: 0, day: 0, idx: 0, best: 0, ever: 0, cleared: -1, money: 0, money2: 0, hard: 0, meta: 0, spentMeta: 0,
+    upg: {}, rb: {}, inv: [], pity: 0, rebirths: 0, fails: 0, since: 0, bestT: 0, hpLeft: 0, tLevel: 0, phase: 'fight',
+    delay: 0, battle: null, lastClear: 10, buys: [], hist: [[0, 0]], reach: {}, stalls: {}, nDraws: 0, nMerges: 0,
+    nWins: 0, nFails: 0, done: false, paused: true, _bestEverSeen: 0, rbMarks: [] };
+  D.upgrades.forEach(function (u) { s.upg[u.id] = 0; });
+  D.rebirth.tracks.forEach(function (t) { s.rb[t.id] = 0; });
+  D.inventory.start.forEach(function (it) { s.inv.push({ g: it.g, s: it.s || 0, c: it.c || 0, key: it.key || null }); });
+  s.hard = D.daily_hard.length ? D.daily_hard[0] : 0;
+  return s;
+}
+S = freshState();
+function itemPower(it) { var g = D.grades[Math.min(it.g, D.grades.length - 1)]; return g.power * (D.stars ? D.stars.mult[Math.min(it.s, D.stars.mult.length - 1)] : 1); }
+function mult(effect) {
+  var m = 1;
+  D.upgrades.forEach(function (u) { if (u.effect === effect) m *= u.value[Math.min(S.upg[u.id], u.value.length - 1)]; });
+  D.rebirth.tracks.forEach(function (t) { if (t.effect === effect) m *= t.value[Math.min(S.rb[t.id], t.value.length - 1)]; });
+  return m;
+}
+function unitsCount() {
+  var n = D.units.base;
+  D.upgrades.forEach(function (u) { if (u.effect === 'units') n += u.value[S.upg[u.id]]; });
+  D.rebirth.tracks.forEach(function (t) { if (t.effect === 'units') n += t.value[S.rb[t.id]]; });
+  return Math.min(n, D.units.max || n);
+}
+function team() {
+  return S.inv.slice().sort(function (a, b) { return itemPower(b) - itemPower(a); }).slice(0, unitsCount());
+}
+function power() {
+  var spd = mult('speed'), n = unitsCount(), t = team(), cc = D.cooldown_clamp, sum = 0;
+  t.forEach(function (it) {
+    var g = D.grades[Math.min(it.g, D.grades.length - 1)], ip = itemPower(it);
+    if (cc && g.interval) { var cd = clamp(g.interval / spd, cc[0], cc[1]); sum += ip * g.interval / cd; } else sum += ip * spd;
+  });
+  sum += Math.max(0, n - t.length) * (D.units.bare_power || 0) * spd;
+  return sum * mult('power');
+}
+
+// ---------- vòng lặp mô phỏng ----------
+var stats = { wins: 0, fails: 0, levels: 0 }; // đếm trong một giây thực, cho bảng tóm tắt khi tốc độ cao
+function startLevel() {
+  S.phase = 'fight'; S.tLevel = 0; S.hpLeft = hpAt(S.idx);
+  if (D.combat.mode === 'ratio') {
+    var r = power() / hpAt(S.idx);
+    S.battle = { ratio: r, dur: D.combat.battle_s / clamp(r, 0.5, 3), win: r >= 1 };
+  }
+}
+function markReach(i) { if (S.reach[i] === undefined) S.reach[i] = power(); }
+function win(tClear) {
+  var i = S.idx, rm = mult('reward');
+  if (D.combat.mode === 'none') S.money += S.hpLeft * rewardAt(i) / hpAt(i) * rm; else S.money += rewardAt(i) * rm;
+  S.money2 += reward2At(i) * rm;
+  if (i > S.cleared) { S.hard += P[i].hard || 0; S.cleared = i; }
+  S.lastClear = tClear; S.fails = 0; S.nWins++; stats.wins++; stats.levels++;
+  var oldStage = P[i].stage;
+  if (i < NP - 1) S.idx++; else S.done = true;
+  if (S.idx > S.best) S.best = S.idx;
+  if (S.idx > S.ever) { S.ever = S.idx; }
+  if (S.idx > (S._bestEverSeen || 0)) { S._bestEverSeen = S.idx; S.bestT = S.t; S.hist.push([S.t, S.idx]); }
+  S.since = 0;
+  markReach(S.idx);
+  flash('win', P[i].boss);
+  emit('win', { idx: i, n: P[i].n, label: P[i].label, boss: P[i].boss });
+  if (P[S.idx].stage !== oldStage) emit('stage', { idx: S.idx, stage: P[S.idx].stage, label: P[S.idx].label });
+  S.phase = 'delay'; S.delay = D.combat.level_delay;
+  afterEvent();
+}
+function fail(tNeed) {
+  var i = S.idx, f = D.combat.fail, rm = mult('reward');
+  if (f.mode === 'retreat') {
+    if (f.reward_share && isFinite(tNeed)) S.money += rewardAt(i) * rm * f.reward_share * Math.min(1, P[i].window / tNeed);
+    S.idx = Math.max(f.within_stage ? firstOfStage(i) : 0, i - f.levels);
+  } else if (f.mode === 'farm' && i > 0) {
+    S.money += rewardAt(i - 1) * rm * f.reward_share; S.money2 += reward2At(i - 1) * rm * f.reward_share;
+  }
+  S.fails++; S.nFails++; stats.fails++; stats.levels++;
+  flash('fail', P[i].boss);
+  emit('fail', { idx: i, n: P[i].n, label: P[i].label, boss: P[i].boss });
+  S.phase = 'delay'; S.delay = D.combat.level_delay;
+  afterEvent();
+}
+function afterEvent() {
+  if (auto.buy && !isLocked('AutoBuy')) { autoBuy(); autoMeta(); }
+  if (auto.rebirth && !isLocked('Rebirth')) maybeRebirth();
+}
+function advance(dt) {
+  var guard = 0;
+  while (dt > 1e-9 && guard++ < 4000) {
+    if (S.done && S.phase !== 'fight') { S.t += dt; S.wall += dt; dt = 0; break; }
+    var used;
+    if (S.phase === 'delay') {
+      used = Math.min(dt, S.delay); S.delay -= used;
+      if (S.delay <= 1e-9) startLevel();
+    } else {
+      var pw = power(), mode = D.combat.mode;
+      if (mode === 'ratio') {
+        var b = S.battle; used = Math.min(dt, b.dur - S.tLevel); S.tLevel += used;
+        if (S.tLevel >= b.dur - 1e-9) { if (b.win) win(b.dur); else fail(Infinity); }
+      } else {
+        var tNeed = pw > 0 ? S.hpLeft / pw : Infinity;
+        var w = mode === 'window' ? P[S.idx].window - S.tLevel : Infinity;
+        if (tNeed <= w && tNeed <= dt) { used = tNeed; S.tLevel += used; win(S.tLevel); }
+        else if (w <= dt) { used = Math.max(0, w); S.tLevel += used; fail(hpAt(S.idx) / pw); }
+        else {
+          used = dt; var dmg = pw * used; S.hpLeft -= dmg; S.tLevel += used; vis.dmgAcc += dmg;
+          if (mode === 'none') { S.money += dmg * rewardAt(S.idx) / hpAt(S.idx) * mult('reward'); S.since += used;
+            if (auto.buy || auto.rebirth) { S._acc = (S._acc || 0) + used; if (S._acc > 2) { S._acc = 0; afterEvent(); } } }
+        }
+      }
+    }
+    S.t += used; S.wall += used; dt -= used;
+    if (S.phase === 'delay') S.since += used;
+    checkDay();
+  }
+  if (dt > 1e-9) { S.t += dt; S.wall += dt; vis.dropped = true; } // quá nhiều sự kiện trong một khung: bỏ phần dư
+}
+function checkDay() {
+  var d = Math.floor(S.wall / 86400);
+  while (S.day < d) { S.day++; if (D.daily_hard.length) S.hard += D.daily_hard[S.day % D.daily_hard.length]; }
+}
+
+// ---------- mua ----------
+function canBuy(u) {
+  var lv = S.upg[u.id]; if (lv >= upCap(u)) return false;
+  return S.money >= upCost(u, lv) && S.money2 >= upCost(u, lv, true);
+}
+function buyOne(u, silent) {
+  if (!canBuy(u)) return false;
+  var lv = S.upg[u.id]; S.money -= upCost(u, lv); S.money2 -= upCost(u, lv, true); S.upg[u.id]++;
+  S.buys.push(S.t); if (S.buys.length > 20000) S.buys.splice(0, 5000);
+  if (!silent) emit('purchase', { id: u.id, lv: S.upg[u.id], count: 1 });
+  return true;
+}
+function buyN(u, n) {
+  var k = 0; while (k < n && buyOne(u, true)) k++;
+  if (k) { emit('purchase', { id: u.id, lv: S.upg[u.id], count: k }); refreshLevelHp(); }
+  return k;
+}
+function autoBuy() {
+  var bought = {};
+  if (isLocked('Upgrade')) return;
+  for (var g = 0; g < 5000; g++) {
+    var best = null, bc = Infinity;
+    D.upgrades.forEach(function (u) { if (S.upg[u.id] < upCap(u)) { var c = upCost(u, S.upg[u.id]); if (c < bc) { bc = c; best = u; } } });
+    if (!best || !canBuy(best)) break;
+    buyOne(best, true); bought[best.id] = (bought[best.id] || 0) + 1;
+  }
+  Object.keys(bought).forEach(function (id) { emit('purchase', { id: id, lv: S.upg[id], count: bought[id], auto: true }); });
+}
+function drawOpen() { return S.ever >= (D.open.Draw || 0); }
+function rebirthOpen() { return D.rebirth.enabled && S.ever >= (D.open.Rebirth || 0); }
+function oddsNow() {
+  var o = D.draw.odds, lo = o.length ? o[0].g : 0, tot = 0;
+  var a = o.map(function (x) { var p = x.g === lo ? x.pct : x.pct * T.odds; tot += p; return { g: x.g, pct: p }; });
+  return a.map(function (x) { return { g: x.g, pct: x.pct / tot * 100 }; });
+}
+function invFull() { return D.merge.mode === 'pair' && S.inv.length >= D.inventory.size; }
+function drawOne(silent) {
+  if (!D.draw.enabled || !drawOpen() || S.hard < D.draw.cost || invFull()) return null;
+  S.hard -= D.draw.cost;
+  var o = oddsNow(), g = o.length ? o[0].g : 0, top = o.length ? o[o.length - 1].g : 0;
+  if (D.draw.pity && S.pity + 1 >= D.draw.pity) g = top;
+  else { var r = Math.random() * 100, acc = 0; for (var i = 0; i < o.length; i++) { acc += o[i].pct; if (r < acc) { g = o[i].g; break; } } }
+  if (D.draw.pity) S.pity = g === top ? 0 : S.pity + 1;
+  var res = { g: g };
+  if (D.merge.mode === 'copies') {
+    var pool = (D.draw.pool || {})[String(g)] || 1, key = g + ':' + Math.floor(Math.random() * pool);
+    var h = S.inv.filter(function (x) { return x.key === key; })[0];
+    if (h) { h.c++; res.dup = true; } else S.inv.push({ g: g, s: 0, c: 0, key: key });
+  } else S.inv.push({ g: g, s: 0, c: 0 });
+  S.nDraws++;
+  if (!silent) emit('draw', res);
+  return res;
+}
+function mergeAll(silent) {
+  var n = 0, again = true;
+  while (again && n < 500) {
+    again = false;
+    if (D.merge.mode === 'pair') {
+      var by = {};
+      S.inv.forEach(function (it, i) { (by[it.g] = by[it.g] || []).push(i); });
+      var gs = Object.keys(by).map(Number).sort(function (a, b) { return a - b; });
+      for (var k = 0; k < gs.length; k++) {
+        var g = gs[k];
+        if (by[g].length >= 2 && g < D.merge.max_grade) {
+          S.inv.splice(by[g][1], 1); S.inv[by[g][0]].g = g + 1; n++; again = true;
+          if (!silent) emit('merge', { from: g, to: g + 1 });
+          break;
+        }
+      }
+    } else if (D.stars) {
+      S.inv.forEach(function (h) {
+        while (h.s < D.stars.copies.length && h.c >= D.stars.copies[h.s]) { h.c -= D.stars.copies[h.s]; h.s++; n++;
+          if (!silent) emit('merge', { key: h.key, stars: h.s }); }
+      });
+    }
+  }
+  S.nMerges += n;
+  return n;
+}
+function autoMeta() {
+  if (!isLocked('Draw')) { var k = 0; while (k < 200 && drawOne(true)) k++; if (k) emit('draw', { count: k, auto: true }); }
+  if (!isLocked('Merge')) { var m = mergeAll(true); if (m) emit('merge', { count: m, auto: true }); }
+  if (!isLocked('Rebirth')) for (var g = 0; g < 500; g++) {
+    var best = null, bp = Infinity;
+    D.rebirth.tracks.forEach(function (t) { var lv = S.rb[t.id]; if (lv < t.max_lv && t.price[lv] < bp) { bp = t.price[lv]; best = t; } });
+    if (!best || S.meta < bp) break;
+    S.meta -= bp; S.spentMeta += bp; S.rb[best.id]++;
+  }
+}
+function buyTrack(t) {
+  var lv = S.rb[t.id]; if (lv >= t.max_lv || S.meta < t.price[lv]) return false;
+  S.meta -= t.price[lv]; S.spentMeta += t.price[lv]; S.rb[t.id]++; emit('purchase', { id: 'rebirth_' + t.id, lv: S.rb[t.id], count: 1 });
+  return true;
+}
+function rebirthGain() {
+  if (!D.rebirth.enabled) return 0;
+  var i = D.rebirth.gain_basis === 'ever' ? S.ever : S.best;
+  return D.rebirth.gain[Math.min(i, D.rebirth.gain.length - 1)] || 0;
+}
+function maybeRebirth() {
+  var a = D.rebirth.auto, g = rebirthGain();
+  if (!rebirthOpen() || g <= 0 || g < (a.min_gain || 0)) return false;
+  if (a.k_ratio && g < a.k_ratio * (S.meta + S.spentMeta)) return false;
+  if (a.after_fails && S.fails < a.after_fails) return false;
+  if (a.stall_s && S.since < a.stall_s) return false;
+  doRebirth(true); return true;
+}
+function doRebirth(isAuto) {
+  var g = rebirthGain(); if (!rebirthOpen() || g <= 0) return false;
+  S.meta += g; S.idx = 0; S.best = 0; S.money = 0; S.money2 = 0; S.fails = 0; S.since = 0; S.done = false;
+  D.upgrades.forEach(function (u) { S.upg[u.id] = 0; });
+  S.rebirths++; startLevel();
+  emit('rebirth', { gain: g, count: S.rebirths, auto: !!isAuto });
+  if (auto.buy) { autoBuy(); autoMeta(); }
+  return true;
+}
+function offline(seconds) {
+  var o = D.offline, t = Math.min(seconds, o.cap_s || seconds), eff = o.efficiency * T.offline, rm = mult('reward');
+  var got = 0, got2 = 0, gh = 0, i = S.idx;
+  if (o.mode === 'clear') { var tpc = S.lastClear + (o.extra_s || 0); got = tpc > 0 ? t / tpc * rewardAt(i) * rm * eff : 0; }
+  else if (o.mode === 'power') got = power() * eff * t * rewardAt(i) / hpAt(i) * rm;
+  else if (o.mode === 'best_reward') { var j = Math.max(0, S.ever - 1); got = rewardAt(j) * o.per_s * t * eff; got2 = reward2At(j) * o.per_s * t * eff; }
+  gh = (o.hard_per_h || 0) * t / 3600;
+  S.money += got; S.money2 += got2; S.hard += gh; S.wall += seconds; checkDay();
+  emit('offline', { seconds: seconds, counted: t, money: got, money2: got2, hard: gh });
+  if (auto.buy) { autoBuy(); autoMeta(); }
+  return { money: got, money2: got2, hard: gh, counted: t };
+}
+function refreshLevelHp() { /* HP của level đang đánh giữ nguyên phần đã hạ khi đổi hệ số */ }
+
+// ---------- vẽ ----------
+var cv = $('cv'), ctx = cv.getContext('2d'), col = {};
+function readColors() {
+  var cs = getComputedStyle(document.documentElement);
+  ['bg', 'surface', 'surface2', 'text', 'muted', 'line', 'ok', 'bad', 'warn', 'lane', 'lane2', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'].forEach(function (k) {
+    col[k] = cs.getPropertyValue('--' + k).trim(); });
+}
+var GRADE_COL = ['c8', 'c3', 'c1', 'c6', 'c4', 'c7', 'c2', 'c5'];
+function gcol(g) { return col[GRADE_COL[g % GRADE_COL.length]]; }
+var vis = { nums: [], dmgAcc: 0, numT: 0, flash: null, dropped: false, shotT: 0, swing: 0 };
+function flash(kind, big) {
+  var now = performance.now();
+  if (speed > 10 && !big) return;
+  if (vis.flash && now - vis.flash.at < (speed > 10 ? 500 : 120)) return;
+  vis.flash = { kind: kind, at: now, big: big };
+}
+function resize() {
+  var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function bar(x, y, w, h, frac, c, bg) {
+  ctx.fillStyle = bg || col.line; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = c; ctx.fillRect(x, y, w * clamp(frac, 0, 1), h);
+}
+function text(s, x, y, c, size, align, bold) {
+  ctx.fillStyle = c; ctx.font = (bold ? '700 ' : '500 ') + size + 'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  ctx.textAlign = align || 'left'; ctx.fillText(s, x, y);
+}
+function spawnNum(x, y, v) {
+  if (vis.nums.length > 24) vis.nums.shift();
+  vis.nums.push({ x: x + (Math.random() - 0.5) * 36, y: y - Math.random() * 16, v: v, t: 0 });
+}
+function draw(realDt) {
+  var W = cv.clientWidth, H = cv.clientHeight, i = Math.min(S.idx, NP - 1), p = P[i];
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = col.lane; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = col.lane2; ctx.fillRect(0, H * 0.58, W, H * 0.42);
+  var hpTot = D.combat.mode === 'ratio' ? 1 : hpAt(i);
+  var frac = D.combat.mode === 'ratio' ? 1 : clamp(S.hpLeft / hpTot, 0, 1);
+  var fast = speed > 10, baseX = 46, groundY = H * 0.62, mode = D.combat.mode, pw = power();
+  // nhãn
+  var stageTxt = TERM.stage + ' ' + (p.stage + 1) + (TERM.level && D.genre !== 'hero_squad' ? ' · ' + TERM.level + ' ' + (p.level + 1) : '');
+  text(stageTxt, 10, 20, col.text, 14, 'left', true);
+  text('vị trí n=' + p.n + (p.boss ? ' · ' + TERM.boss.toUpperCase() : ''), 10, 36, p.boss ? col.bad : col.muted, 12);
+  // thanh HP lớn + đồng hồ
+  var bw = Math.min(360, W - 180), bx = W - bw - 10;
+  if (bw > 60) {
+    var hf = frac, label = TERM.hp + ' ' + fmt(S.hpLeft) + ' / ' + fmt(hpTot);
+    if (mode === 'ratio' && S.battle) { var bt = S.battle, prog = clamp(S.tLevel / bt.dur, 0, 1);
+      hf = bt.win ? 1 - prog : 1 - prog * bt.ratio; label = TERM.hp + ' ' + fmt(hpAt(i)) + ' · tỉ lệ ×' + fmt(bt.ratio); }
+    bar(bx, 10, bw, p.boss ? 14 : 9, hf, p.boss ? col.bad : col.c2);
+    text(label, bx + bw, p.boss ? 40 : 34, col.muted, 11, 'right');
+    var dur = mode === 'window' ? p.window : (mode === 'ratio' && S.battle ? S.battle.dur : null);
+    if (dur) { bar(bx, p.boss ? 44 : 38, bw, 4, 1 - S.tLevel / dur, col.c5); text('⏱ ' + fmt(Math.max(0, dur - S.tLevel)) + ' s', bx - 6, p.boss ? 50 : 44, col.muted, 11, 'right'); }
+  }
+  // người chơi
+  var units = team(), nU = Math.max(1, unitsCount());
+  if (D.genre === 'hero_squad') { drawSquad(W, H, i, units, realDt, fast); }
+  else {
+    // trạm / thợ
+    var shown = Math.min(nU, 10);
+    for (var u = 0; u < shown; u++) {
+      var uy = H * 0.3 + (u % 5) * (H * 0.62 / 5) + 8, ux = 18 + Math.floor(u / 5) * 18;
+      var it = units[u]; ctx.fillStyle = it ? gcol(it.g) : col.muted;
+      if (mode === 'none') { ctx.beginPath(); ctx.arc(ux + 8, uy, 7, 0, 6.283); ctx.fill(); }
+      else ctx.fillRect(ux, uy - 7, 14, 14);
+    }
+    ctx.fillStyle = col.muted; ctx.fillRect(baseX + 2, H * 0.28, 3, H * 0.7);
+    if (mode === 'none') drawNodes(W, H, i, frac, fast, baseX);
+    else drawEnemies(W, H, i, frac, fast, baseX);
+  }
+  // số sát thương (giới hạn tần suất), hoặc tóm tắt khi tốc độ cao
+  if (!fast && !S.paused) {
+    vis.numT += realDt;
+    if (vis.numT > 0.18 && vis.dmgAcc > 0) { spawnNum(vis.tx || W * 0.6, (vis.ty || H * 0.5) - 14, vis.dmgAcc); vis.dmgAcc = 0; vis.numT = 0; }
+  } else vis.dmgAcc = 0;
+  vis.nums = vis.nums.filter(function (n) { n.t += realDt; return n.t < 0.9; });
+  vis.nums.forEach(function (n) { ctx.globalAlpha = 1 - n.t / 0.9; text(fmt(n.v), n.x, n.y - n.t * 28, col.text, 13, 'center', true); });
+  ctx.globalAlpha = 1;
+  if (fast) {
+    var bx2 = W / 2 - 150, msg = '×' + speed + ' · ' + fmt(rate.levels) + ' ' + (TERM.level || TERM.stage).toLowerCase() + '/s · thắng ' + fmt(rate.wins) + ' · ' + TERM.fail.toLowerCase() + ' ' + fmt(rate.fails);
+    ctx.fillStyle = col.surface; ctx.globalAlpha = 0.88; ctx.fillRect(Math.max(4, bx2), H - 34, Math.min(300, W - 8), 26); ctx.globalAlpha = 1;
+    text(msg, W / 2, H - 16, col.text, 12, 'center', true);
+  }
+  // nháy thắng/thua
+  if (vis.flash) {
+    var age = (performance.now() - vis.flash.at) / 1000, life = vis.flash.big ? 0.7 : 0.35;
+    if (age > life) vis.flash = null;
+    else { ctx.globalAlpha = 0.22 * (1 - age / life); ctx.fillStyle = vis.flash.kind === 'win' ? col.ok : col.bad; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      if (vis.flash.big || !fast) text(vis.flash.kind === 'win' ? (vis.flash.big ? TERM.boss + ' hạ!' : 'Qua!') : TERM.fail + '!', W / 2, H * 0.45, vis.flash.kind === 'win' ? col.ok : col.bad, vis.flash.big ? 26 : 18, 'center', true); }
+  }
+  if (S.paused) text('Tạm dừng', W / 2, H - 12, col.muted, 12, 'center');
+  if (S.done) text('Hết bảng vị trí tính sẵn', W / 2, H * 0.25, col.warn, 13, 'center', true);
+}
+function drawEnemies(W, H, i, frac, fast, baseX) {
+  var p = P[i], k = Math.min(p.enemies || 6, p.boss ? 6 : 8), dead = Math.floor((1 - frac) * k + 1e-9);
+  var prog = S.phase === 'fight' && p.window ? clamp(S.tLevel / p.window, 0, 1) : 0;
+  var lane = W - baseX - 70, gap = Math.max(18, Math.min(34, lane * 0.5 / k)), groupW = gap * (k - dead);
+  var front = baseX + 40 + Math.max(0, lane - groupW) * (1 - prog * 0.9), gy = H * 0.72;
+  for (var j = dead; j < k; j++) {
+    var isB = p.boss && j === k - 1, sz = isB ? 30 : 16, x = front + (j - dead) * gap + (isB ? 10 : 0), y = gy - ((j * 7) % 3) * 14 - (isB ? 8 : 0);
+    ctx.fillStyle = isB ? col.bad : col.c7;
+    if (isB) ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz); else { ctx.beginPath(); ctx.arc(x, y, sz / 2, 0, 6.283); ctx.fill(); }
+    var ef = j === dead ? ((1 - frac) * k - dead) : 0;
+    bar(x - sz / 2, y - sz / 2 - 7, sz, 4, 1 - ef, col.ok);
+    if (j === dead) { vis.tx = x; vis.ty = y - sz / 2; }
+  }
+  // đạn (chỉ hình ảnh)
+  if (!fast && S.phase === 'fight' && !S.paused && dead < k) {
+    vis.shotT += 1;
+    ctx.strokeStyle = col.c5; ctx.lineWidth = 2; ctx.beginPath();
+    var sx = baseX + 6, sy = H * 0.3 + ((vis.shotT >> 2) % 5) * (H * 0.62 / 5) + 8, f = (vis.shotT % 8) / 8;
+    ctx.moveTo(sx + (vis.tx - sx) * f, sy + (vis.ty - sy) * f); ctx.lineTo(sx + (vis.tx - sx) * Math.min(1, f + 0.08), sy + (vis.ty - sy) * Math.min(1, f + 0.08)); ctx.stroke();
+  }
+}
+function drawNodes(W, H, i, frac, fast, baseX) {
+  var gy = H * 0.7;
+  for (var j = 4; j >= 0; j--) {
+    var q = i + j; if (q >= NP) continue;
+    var big = P[q].boss, s = (j === 0 ? 34 : 18) * (big ? 1.5 : 1), x = baseX + 90 + j * Math.min(80, (W - baseX - 140) / 5);
+    ctx.fillStyle = big ? col.c4 : (P[q].stage % 2 ? col.c3 : col.c8); ctx.globalAlpha = j === 0 ? 1 : 0.55;
+    ctx.beginPath(); ctx.moveTo(x, gy - s * 1.6 * (j === 0 ? Math.max(0.25, frac) : 1)); ctx.lineTo(x - s * 0.7, gy); ctx.lineTo(x + s * 0.7, gy); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    if (j === 0) { bar(x - 30, gy + 8, 60, 5, frac, col.ok); vis.tx = x; vis.ty = gy - s * 1.6 * Math.max(0.25, frac); }
+  }
+  if (!fast && !S.paused && S.phase === 'fight') {
+    vis.swing = (vis.swing + 1) % 20; ctx.strokeStyle = col.c5; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(baseX + 50, gy - 10); ctx.lineTo(baseX + 64 + (vis.swing < 10 ? vis.swing : 20 - vis.swing), gy - 22); ctx.stroke();
+  }
+}
+function drawSquad(W, H, i, units, realDt, fast) {
+  var b = S.battle, prog = b && S.phase === 'fight' ? clamp(S.tLevel / b.dur, 0, 1) : 0, p = P[i];
+  var heroHp = b ? (b.win ? 1 - prog * 0.6 / Math.max(1, b.ratio) : 1 - prog) : 1;
+  var foeHp = b ? (b.win ? 1 - prog : 1 - prog * b.ratio) : 1;
+  var cy = H * 0.62, rowH = Math.min(30, (H - 70) / 5), lx = Math.max(60, W * 0.22), rx = W - Math.max(60, W * 0.22);
+  var meet = (rx - lx) * 0.18 * Math.sin(prog * Math.PI);
+  for (var k = 0; k < 5; k++) {
+    var y = 62 + k * rowH + rowH / 2;
+    var h = units[k];
+    if (h) { ctx.fillStyle = gcol(h.g * 2 + 1); ctx.beginPath(); ctx.arc(lx + meet, y, rowH * 0.38, 0, 6.283); ctx.fill();
+      text(D.grades[h.g].name + (h.s ? '★' + h.s : ''), lx + meet - rowH * 0.5 - 4, y + 4, col.muted, 10, 'right'); }
+    else { ctx.strokeStyle = col.line; ctx.beginPath(); ctx.arc(lx, y, rowH * 0.38, 0, 6.283); ctx.stroke(); }
+    if (!p.boss || k === 2) {
+      var rr = p.boss ? rowH * 0.9 : rowH * 0.38;
+      ctx.fillStyle = p.boss ? col.bad : col.c7; ctx.globalAlpha = foeHp > 0.02 ? 1 : 0.25;
+      ctx.fillRect(rx - meet - rr, y - rr, rr * 2, rr * 2); ctx.globalAlpha = 1;
+      if (k === 2) { vis.tx = rx - meet; vis.ty = y - rr; }
+    }
+  }
+  bar(lx - 40, H - 22, 80, 6, heroHp, col.ok); text('Đội ' + fmt(power()), lx, H - 28, col.text, 11, 'center', true);
+  bar(rx - 40, H - 22, 80, 6, foeHp, col.bad); text('Địch ' + fmt(hpAt(i)), rx, H - 28, col.text, 11, 'center', true);
+  if (b && !fast && S.phase === 'fight' && !S.paused) vis.dmgAcc += hpAt(i) * realDt * speed / b.dur * (b.win ? 1 : b.ratio);
+}
+
+// ---------- giao diện ----------
+var speed = 1, auto = { buy: false, rebirth: false }, rate = { levels: 0, wins: 0, fails: 0 };
+function setSpeed(n) {
+  speed = n;
+  document.querySelectorAll('[data-speed]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === n)); });
+}
+function setPaused(p) {
+  S.paused = p; var b = $('btn-play'); b.textContent = p ? '▶ Chạy' : '⏸ Dừng'; b.setAttribute('aria-pressed', String(!p));
+}
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._h); toast._h = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+function setEnabled(el, ok) { if (el) el.disabled = !ok; }
+function buildUpgrades() {
+  var box = $('upg-list'); box.innerHTML = '';
+  D.upgrades.forEach(function (u) {
+    var d = document.createElement('div'); d.className = 'upg'; d.id = 'upg-' + u.id;
+    d.innerHTML = '<div><div class="nm">' + u.label + ' <span class="muted" id="upg-lv-' + u.id + '"></span></div><div class="sub" id="upg-sub-' + u.id + '"></div></div>' +
+      '<div class="bt"><button id="btn-upgrade-' + u.id + '">+1</button><button id="btn-upgrade-' + u.id + '-10">+10</button><button id="btn-upgrade-' + u.id + '-max">Tối đa</button></div>';
+    box.appendChild(d);
+    $('btn-upgrade-' + u.id).onclick = function () { if (!isLocked('Upgrade')) buyN(u, 1); ui(); };
+    $('btn-upgrade-' + u.id + '-10').onclick = function () { if (!isLocked('Upgrade')) buyN(u, 10); ui(); };
+    $('btn-upgrade-' + u.id + '-max').onclick = function () { if (!isLocked('Upgrade')) buyN(u, 100000); ui(); };
+  });
+  var rb = $('rb-list'); rb.innerHTML = '';
+  if (!D.rebirth.enabled) { rb.innerHTML = '<p class="muted">Kiểu game này không có Rebirth mặc định.</p>'; }
+  D.rebirth.tracks.forEach(function (t) {
+    var d = document.createElement('div'); d.className = 'upg';
+    d.innerHTML = '<div><div class="nm">' + t.label + ' <span class="muted" id="rb-lv-' + t.id + '"></span></div><div class="sub" id="rb-sub-' + t.id + '"></div></div>' +
+      '<div class="bt"><button id="btn-rebirth-' + t.id + '">+1</button></div>';
+    rb.appendChild(d);
+    $('btn-rebirth-' + t.id).onclick = function () { if (!isLocked('Rebirth')) buyTrack(t); ui(); };
+  });
+}
+function effTxt(u, v) { return u.effect === 'units' ? '+' + fmt(v) + ' ' + TERM.unit : '×' + fmt(v); }
+function ui() {
+  var i = Math.min(S.idx, NP - 1), pw = power(), req = reqAt(i);
+  $('hud-power').textContent = fmt(pw);
+  $('hud-req').textContent = fmt(req);
+  $('hud-power-box').className = 'stat ' + (D.combat.mode === 'none' ? '' : (pw >= req ? 'ok' : 'bad'));
+  $('hud-money').textContent = fmt(S.money);
+  $('hud-money2').textContent = fmt(S.money2);
+  $('hud-hard').textContent = fmt(S.hard);
+  $('hud-meta').textContent = fmt(S.meta);
+  $('hud-pos').textContent = P[i].label + ' / ' + P[Math.min(S.best, NP - 1)].label + (S.ever > S.best ? ' (kỷ lục ' + P[Math.min(S.ever, NP - 1)].label + ')' : '');
+  $('hud-time').textContent = fmtT(S.t) + ' · ' + (S.day + 1);
+  D.upgrades.forEach(function (u) {
+    var lv = S.upg[u.id], cap = upCap(u), c = upCost(u, lv), c2 = upCost(u, lv, true);
+    $('upg-lv-' + u.id).textContent = 'cấp ' + lv + (cap < u.max_lv ? ' (trần ' + cap + ')' : '');
+    $('upg-sub-' + u.id).textContent = effTxt(u, u.value[Math.min(lv, u.value.length - 1)]) + ' → ' + (lv < cap ? effTxt(u, u.value[lv + 1]) + ' · giá ' + fmt(c) + (u.cost2 ? ' + ' + fmt(c2) + ' ' + (CUR.soft2 || '').toLowerCase() : '') : 'tối đa');
+    var ok = canBuy(u) && !isLocked('Upgrade');
+    setEnabled($('btn-upgrade-' + u.id), ok); setEnabled($('btn-upgrade-' + u.id + '-10'), ok); setEnabled($('btn-upgrade-' + u.id + '-max'), ok);
+  });
+  D.rebirth.tracks.forEach(function (t) {
+    var lv = S.rb[t.id];
+    $('rb-lv-' + t.id).textContent = 'cấp ' + lv;
+    $('rb-sub-' + t.id).textContent = effTxt(t, t.value[lv]) + (lv < t.max_lv ? ' → ' + effTxt(t, t.value[lv + 1]) + ' · giá ' + fmt(t.price[lv]) : ' · tối đa');
+    setEnabled($('btn-rebirth-' + t.id), lv < t.max_lv && S.meta >= t.price[lv] && !isLocked('Rebirth'));
+  });
+  var dOpen = drawOpen(), canD = D.draw.enabled && dOpen && S.hard >= D.draw.cost && !invFull() && !isLocked('Draw');
+  setEnabled($('btn-draw'), canD); setEnabled($('btn-draw-10'), canD && S.hard >= D.draw.cost * 10);
+  $('btn-draw').title = dOpen ? '' : 'Mở ở vị trí ' + P[Math.min(D.open.Draw, NP - 1)].label;
+  var o = oddsNow();
+  $('draw-info').textContent = (dOpen ? '' : 'mở ở ' + P[Math.min(D.open.Draw, NP - 1)].label + ' · ') + 'giá ' + fmt(D.draw.cost) + ' ' + CUR.hard.toLowerCase() + ' · ' +
+    o.map(function (x) { return D.grades[x.g].name + ' ' + fmt(x.pct) + '%'; }).join(', ') + (D.draw.pity ? ' · bảo hiểm ' + D.draw.pity + ' (' + S.pity + ')' : '');
+  setEnabled($('btn-merge'), D.merge.enabled && canMerge() && !isLocked('Merge'));
+  var g = rebirthGain(), rOpen = rebirthOpen();
+  $('btn-rebirth').textContent = D.rebirth.enabled ? (rOpen ? 'Rebirth (+' + fmt(g) + ' ' + (CUR.meta || '').toLowerCase() + ')' : 'Rebirth (mở ở ' + P[Math.min(D.open.Rebirth, NP - 1)].label + ')') : 'Rebirth (không có)';
+  setEnabled($('btn-rebirth'), rOpen && g > 0 && !isLocked('Rebirth'));
+  setEnabled($('chk-autorebirth'), D.rebirth.enabled && !isLocked('Rebirth'));
+  setEnabled($('btn-offline'), !isLocked('Offline'));
+  setEnabled($('chk-autobuy'), !isLocked('AutoBuy'));
+  renderInv();
+}
+function canMerge() {
+  if (D.merge.mode === 'pair') { var c = {}; for (var k = 0; k < S.inv.length; k++) { var g = S.inv[k].g; c[g] = (c[g] || 0) + 1; if (c[g] >= 2 && g < D.merge.max_grade) return true; } return false; }
+  return D.stars && S.inv.some(function (h) { return h.s < D.stars.copies.length && h.c >= D.stars.copies[h.s]; });
+}
+var invSig = '';
+function renderInv() {
+  var t = team(), sig = S.inv.map(function (x) { return x.g + '.' + x.s + '.' + x.c + (t.indexOf(x) >= 0 ? 'e' : ''); }).join(',');
+  if (sig === invSig) return; invSig = sig;
+  var box = $('inv-strip'); box.innerHTML = '';
+  var sorted = S.inv.slice().sort(function (a, b) { return itemPower(b) - itemPower(a); });
+  sorted.slice(0, 120).forEach(function (it) {
+    var d = document.createElement('div'); d.className = 'it' + (t.indexOf(it) >= 0 ? ' eq' : '');
+    d.style.background = gcol(D.merge.mode === 'copies' ? it.g * 2 + 1 : it.g);
+    d.title = D.grades[it.g].name + (it.s ? ' ★' + it.s : '') + ' · sức mạnh ' + fmt(itemPower(it)) + (it.c ? ' · bản trùng ' + it.c : '');
+    d.innerHTML = (D.merge.mode === 'copies' ? D.grades[it.g].name : it.g) + (it.s ? '<small>★' + it.s + '</small>' : (it.c ? '<small>+' + it.c + '</small>' : ''));
+    box.appendChild(d);
+  });
+  $('h-inv').textContent = 'Kho ' + TERM.weapon + ' (' + S.inv.length + (D.merge.mode === 'pair' ? '/' + D.inventory.size : '') + ') · ra trận ' + Math.min(S.inv.length, unitsCount()) + '/' + unitsCount();
+}
+
+// ---------- biểu đồ SVG ----------
+function svgEl(w, h, body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img">' + body + '</svg>'; }
+function niceTicks(lo, hi, n) {
+  var span = hi - lo || 1, step = Math.pow(10, Math.floor(Math.log10(span / n))), r = [];
+  [1, 2, 5, 10].some(function (k) { if (span / (step * k) <= n) { step *= k; return true; } return false; });
+  for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) r.push(v);
+  return r;
+}
+function frame(W, H, L, B, x0, x1, y0, y1, xl, yl, xfmt, yfmt) {
+  var R = 10, Tp = 8, sx = function (x) { return L + (x - x0) / ((x1 - x0) || 1) * (W - L - R); },
+    sy = function (y) { return Tp + (1 - (y - y0) / ((y1 - y0) || 1)) * (H - Tp - B); }, g = '';
+  niceTicks(y0, y1, 4).forEach(function (v) { var Y = sy(v); g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y + '" y2="' + Y + '"/><text x="' + (L - 4) + '" y="' + (Y + 4) + '" text-anchor="end">' + yfmt(v) + '</text>'; });
+  niceTicks(x0, x1, 5).forEach(function (v) { var X = sx(v); g += '<text x="' + X + '" y="' + (H - B + 14) + '" text-anchor="middle">' + xfmt(v) + '</text>'; });
+  g += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/>';
+  g += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 3) + '" text-anchor="middle">' + xl + '</text>';
+  g += '<text x="10" y="' + (Tp + 2) + '" transform="rotate(90 10 ' + (Tp + 2) + ')">' + yl + '</text>';
+  return { sx: sx, sy: sy, g: g };
+}
+function pow10(v) { return v === Math.round(v) ? '1e' + v : ''; }
+function tAxis() { return S.t < 7200 ? { d: 60, l: 'phút chơi' } : { d: 3600, l: 'giờ chơi' }; }
+function chartBest() {
+  var h = S.hist.concat([[S.t, S._bestEverSeen || 0]]), W = 420, H = 210;
+  var ta = tAxis(), x1 = Math.max(S.t / ta.d, 1), y1 = Math.max(5, (S._bestEverSeen || 0) + 2);
+  var f = frame(W, H, 34, 30, 0, x1, 0, y1, ta.l, 'vị trí', function (v) { return fmt(v); }, function (v) { return v === Math.round(v) ? String(v) : ''; });
+  var step = Math.max(1, Math.floor(h.length / 400)), pts = [];
+  for (var k = 0; k < h.length; k += step) pts.push(f.sx(h[k][0] / ta.d).toFixed(1) + ',' + f.sy(h[k][1]).toFixed(1));
+  var last = h[h.length - 1]; pts.push(f.sx(last[0] / ta.d).toFixed(1) + ',' + f.sy(last[1]).toFixed(1));
+  var reb = '';
+  (S.rbMarks || []).forEach(function (t) { var X = f.sx(t / ta.d); reb += '<line x1="' + X + '" x2="' + X + '" y1="8" y2="' + (H - 30) + '" stroke="var(--c4)" stroke-dasharray="3 3"/>'; });
+  $('ch-best').innerHTML = svgEl(W, H, f.g + reb + '<polyline class="l1" points="' + pts.join(' ') + '"/>');
+}
+function chartWall() {
+  var W = 420, H = 210, upto = Math.min(NP - 1, Math.max(30, (S._bestEverSeen || 0) + 25));
+  var ys = [], req = [];
+  for (var k = 0; k <= upto; k++) { var r = reqAt(k); if (r > 0 && isFinite(r)) { req.push([k, Math.log10(r)]); ys.push(Math.log10(r)); } }
+  var reach = []; Object.keys(S.reach).forEach(function (k) { var v = S.reach[k]; if (+k <= upto && v > 0) { reach.push([+k, Math.log10(v)]); ys.push(Math.log10(v)); } });
+  var cur = power(); if (cur > 0) ys.push(Math.log10(cur));
+  var y0 = Math.floor(Math.min.apply(null, ys)), y1 = Math.ceil(Math.max.apply(null, ys)); if (y1 - y0 < 1) y1 = y0 + 1;
+  var f = frame(W, H, 40, 30, 0, upto, y0, y1, 'chỉ số vị trí (thứ tự tiến trình)', 'log10', function (v) { return v === Math.round(v) ? String(v) : ''; }, function (v) { return v === Math.round(v) ? String(v) : ''; });
+  var g = f.g, bosses = '';
+  for (var b = 0; b <= upto; b++) if (P[b].boss) bosses += '<line class="grid" x1="' + f.sx(b) + '" x2="' + f.sx(b) + '" y1="8" y2="' + (H - 30) + '" style="stroke-dasharray:2 3"/>';
+  g += bosses + '<polyline class="l2" points="' + req.map(function (p) { return f.sx(p[0]).toFixed(1) + ',' + f.sy(p[1]).toFixed(1); }).join(' ') + '"/>';
+  reach.forEach(function (p) { g += '<circle class="d1" r="2.2" cx="' + f.sx(p[0]).toFixed(1) + '" cy="' + f.sy(p[1]).toFixed(1) + '"/>'; });
+  if (cur > 0) { var Y = f.sy(Math.log10(cur)); g += '<line x1="40" x2="' + (W - 10) + '" y1="' + Y + '" y2="' + Y + '" stroke="var(--c1)" stroke-dasharray="5 4" opacity=".6"/>'; }
+  var ix = f.sx(Math.min(S.idx, upto)); g += '<line x1="' + ix + '" x2="' + ix + '" y1="8" y2="' + (H - 30) + '" stroke="var(--text)" opacity=".35"/>';
+  $('ch-wall').innerHTML = svgEl(W, H, g);
+}
+function gapStats() {
+  var b = S.buys, gaps = [], byH = {};
+  for (var k = 1; k < b.length; k++) { var gp = b[k] - b[k - 1]; gaps.push([b[k], gp]); (byH[Math.floor(b[k] / 3600)] = byH[Math.floor(b[k] / 3600)] || []).push(gp); }
+  var med = {}; Object.keys(byH).forEach(function (h) { med[h] = median(byH[h]); });
+  return { gaps: gaps, med: med };
+}
+function chartGap(gs) {
+  var W = 420, H = 210, pts = gs.gaps.filter(function (g) { return g[1] > 0; });
+  var ta = tAxis(), x1 = Math.max(S.t / ta.d, 1), lv = pts.map(function (g) { return Math.log10(g[1]); });
+  Object.keys(gs.med).forEach(function (h) { if (gs.med[h] > 0) lv.push(Math.log10(gs.med[h])); });
+  var y0 = lv.length ? Math.floor(Math.min.apply(null, lv)) : -1, y1 = lv.length ? Math.ceil(Math.max.apply(null, lv)) : 2; if (y1 - y0 < 1) y1 = y0 + 1;
+  var f = frame(W, H, 40, 30, 0, x1, y0, y1, ta.l, 'log10 giây', function (v) { return fmt(v); }, function (v) { return v === Math.round(v) ? String(v) : ''; });
+  var g = f.g, step = Math.max(1, Math.floor(pts.length / 600));
+  for (var k = 0; k < pts.length; k += step) g += '<circle class="d3" r="1.6" opacity=".7" cx="' + f.sx(pts[k][0] / ta.d).toFixed(1) + '" cy="' + f.sy(Math.log10(pts[k][1])).toFixed(1) + '"/>';
+  var mp = Object.keys(gs.med).map(Number).sort(function (a, b) { return a - b; }).filter(function (h) { return gs.med[h] > 0; })
+    .map(function (h) { return f.sx(Math.min((h + 0.5) * 3600 / ta.d, x1)).toFixed(1) + ',' + f.sy(Math.log10(gs.med[h])).toFixed(1); });
+  if (mp.length) g += '<polyline class="l2" points="' + mp.join(' ') + '"/>';
+  $('ch-gap').innerHTML = svgEl(W, H, g);
+}
+function warnings(gs) {
+  var out = [], th = D.thresholds, hs = Object.keys(gs.med).map(Number).sort(function (a, b) { return a - b; });
+  hs.forEach(function (h) { var a = gs.med[h - 1], b = gs.med[h];
+    if (a > 0 && b / a > th.gap_ratio_alert) out.push('Giờ chơi ' + (h + 1) + ': khoảng mua trung vị ' + fmtT(a) + ' → ' + fmtT(b) + ' (×' + fmt(b / a) + ', ngưỡng ×' + fmt(th.gap_ratio_alert) + ')'); });
+  var stallS = th.stall_minutes * 60, cur = S.t - S.bestT, be = S._bestEverSeen || 0;
+  if (cur >= stallS) S.stalls[be] = Math.max(S.stalls[be] || 0, cur);
+  Object.keys(S.stalls).forEach(function (k) { out.push('Đứng yên ' + fmtT(S.stalls[k]) + ' ở vị trí ' + P[Math.min(+k, NP - 1)].label + ' (ngưỡng ' + th.stall_minutes + ' phút chơi)'); });
+  var box = $('warn-list');
+  box.innerHTML = out.length ? out.slice(-12).map(function (s) { return '<li>' + s + '</li>'; }).join('') : '<li class="none">Chưa chạm ngưỡng nào.</li>';
+}
+
+// ---------- thanh trượt + xuất ----------
+function buildSliders() {
+  var box = $('sliders');
+  TUNE_DEF.forEach(function (d) {
+    var w = document.createElement('div'); w.className = 'sl';
+    w.innerHTML = '<label for="sl-' + d.k + '">' + d.label + '</label><output id="out-' + d.k + '"></output>' +
+      '<input type="range" id="sl-' + d.k + '" min="' + d.min + '" max="' + d.max + '" step="' + d.step + '" value="' + d.def + '">';
+    box.appendChild(w);
+    var inp = w.querySelector('input');
+    inp.addEventListener('input', function () { setTune(d.k, tval(d, Number(inp.value))); });
+  });
+  showTune();
+}
+function setTune(k, v) {
+  var i = Math.min(S.idx, NP - 1), before = hpAt(i);
+  T[k] = v;
+  if (S.phase === 'fight' && before > 0) S.hpLeft = S.hpLeft / before * hpAt(i);
+  if (D.combat.mode === 'ratio' && S.phase === 'fight') { var r = power() / hpAt(i); S.battle.ratio = r; S.battle.win = r >= 1; }
+  showTune(); emit('tune', { key: k, value: v });
+}
+function showTune() {
+  TUNE_DEF.forEach(function (d) { $('out-' + d.k).textContent = '×' + (d.k === 'hpg' || d.k === 'costg' ? T[d.k].toFixed(3).replace('.', ',') : fmt(T[d.k])); });
+  var ch = TUNE_DEF.filter(function (d) { return Math.abs(T[d.k] - tval(d, d.def)) > 1e-9; });
+  $('tune-now').textContent = ch.length ? 'Đang chỉnh: ' + ch.map(function (d) { return d.k + ' ×' + (+T[d.k].toPrecision(4)); }).join(', ') : 'Chưa chỉnh hệ số nào (mọi hệ số ×1).';
+  $('out-yaml').value = yaml();
+}
+function yaml() {
+  var H = D.hints || {}, map = { hp: 'hp', hpg: 'hp_growth', boss: 'boss', reward: 'reward', cost: 'cost', costg: 'cost_growth', odds: 'odds', offline: 'offline' };
+  var names = { hp: 'hp_mult', hpg: 'hp_growth_per_stage', boss: 'boss_hp_mult', reward: 'reward_mult', cost: 'upgrade_cost_mult',
+    costg: 'upgrade_cost_growth_per_level', odds: 'draw_high_grade_odds_mult', offline: 'offline_efficiency_mult' };
+  var s = '# Playground: DANH SÁCH HỆ SỐ NHÂN đã chỉnh, không phải sim_config dùng trực tiếp.\n' +
+    '# Áp tay từng hệ số vào chỗ ghi ở `ap_vao` (rules_ref.py / sim_config.yaml / bảng CSV), rồi chạy lại simulator (skill 10).\n' +
+    '# hp_growth_per_stage: HP vị trí × k^stage; upgrade_cost_growth_per_level: giá × c^cấp.\n' +
+    'playground_multipliers:\n  genre: ' + D.genre + '\n' + (D.design ? '  design: ' + D.design + '\n' : '') +
+    '  generated_from: "' + (D.sources.config || '').replace(/\\/g, '/').replace(/"/g, '') + '"\n  values:\n';
+  TUNE_DEF.forEach(function (d) {
+    var v = +T[d.k].toPrecision(5), dirty = Math.abs(T[d.k] - tval(d, d.def)) > 1e-9;
+    s += '    ' + names[d.k] + ': {value: ' + v + ', changed: ' + dirty + ', ap_vao: "' + (H[map[d.k]] || '').replace(/"/g, "'") + '"}\n';
+  });
+  s += '  played_to: {best: "' + P[Math.min(S._bestEverSeen || 0, NP - 1)].label + '", play_hours: ' + +(S.t / 3600).toFixed(2) + ', rebirths: ' + S.rebirths + '}\n';
+  return s;
+}
+
+// ---------- khởi động ----------
+function reset() {
+  S = freshState(); PG.state = S; startLevel(); markReach(0);
+  invSig = ''; setPaused(true); ui(); charts();
+  emit('reset', {});
+}
+function charts() { var gs = gapStats(); chartBest(); chartWall(); chartGap(gs); warnings(gs); }
+var PG = window.PG = {
+  state: null, data: D, flow: FLOW, tune: T, version: 1,
+  on: on, off: off, emit: emit, lockFeature: lockFeature, unlockFeature: unlockFeature, isLocked: isLocked,
+  showDialog: showDialog, pointAt: pointAt, toast: toast,
+  play: function () { setPaused(false); }, pause: function () { setPaused(true); }, setSpeed: setSpeed, reset: function () { reset(); },
+  power: function () { return power(); }, required: function () { return reqAt(Math.min(S.idx, NP - 1)); },
+  buy: function (id, n) { var u = D.upgrades.filter(function (x) { return x.id === id; })[0]; var k = u ? buyN(u, n || 1) : 0; ui(); return k; },
+  draw: function () { var r = drawOne(); ui(); return r; }, merge: function () { var n = mergeAll(); ui(); return n; },
+  rebirth: function () { var ok = doRebirth(false); ui(); return ok; }, offline: function (sec) { var r = offline(sec || 8 * 3600); ui(); return r; }
+};
+on('rebirth', function () { S.rbMarks.push(S.t); });
+
+function init() {
+  readColors(); resize();
+  $('pg-sub').textContent = D.label + (D.design ? ' · ' + D.design : '') + (D.sources.ref ? ' · bộ: ' + D.sources.ref + (D.sources.starter ? ' (khởi đầu, PROPOSED)' : '') : '');
+  $('lab-power').textContent = TERM.power; $('lab-req').textContent = D.combat.req_label;
+  $('lab-soft').textContent = CUR.soft; $('lab-hard').textContent = CUR.hard;
+  if (CUR.soft2) $('lab-soft2').textContent = CUR.soft2; else $('hud-money2-box').hidden = true;
+  if (CUR.meta) $('lab-meta').textContent = CUR.meta; else $('hud-meta-box').hidden = true;
+  $('h-upgrade').textContent = TERM.upgrade;
+  $('btn-draw').textContent = TERM.draw; $('btn-draw-10').textContent = TERM.draw + ' ×10'; $('btn-merge').textContent = TERM.merge;
+  $('btn-offline').textContent = (D.genre === 'hero_squad' ? 'Nhận ' + TERM.offline.toLowerCase() : 'Vắng mặt') + ' 8 giờ';
+  $('lg-req').textContent = D.combat.req_label;
+  if (!D.rebirth.enabled) { $('rbbox').hidden = true; $('lab-autorebirth').hidden = true; $('btn-rebirth').hidden = true; }
+  var notes = ['Vòng lặp JS chạy thời gian thực trên bảng tính sẵn bằng hàm thật của model / rules_ref (' + NP + ' vị trí). ' +
+    'Đây là bản xấp xỉ vòng lặp của sim_core, không thay kết quả simulator.',
+    'Tốc độ > ×10: không vẽ từng phát, chỉ hiện tóm tắt. Mỗi khung xử lý tối đa vài nghìn sự kiện; dư thì bỏ (ghi ở đây khi xảy ra).',
+    'Tự mua: mua món rẻ nhất cho tới khi hết tiền, rồi rút / gộp / mua nâng cấp vĩnh viễn rẻ nhất (như buy + spend_meta).'].concat(D.notes || []);
+  $('pg-notes').innerHTML = notes.map(function (n) { return '<li>' + n.replace(/</g, '&lt;') + '</li>'; }).join('');
+  $('pg-foot').textContent = 'Sinh bởi scripts/playground.py lúc ' + D.generated + ' · model: ' + (D.sources.model || '').split(/[\\/]/).slice(-3).join('/') +
+    ' · trang tự chứa, không tải tài nguyên ngoài.';
+  buildUpgrades(); buildSliders();
+  $('btn-play').onclick = function () { setPaused(!S.paused); };
+  document.querySelectorAll('[data-speed]').forEach(function (b) { b.onclick = function () { setSpeed(Number(b.dataset.speed)); }; });
+  $('btn-jump').onclick = function () {
+    var st = Math.max(1, Math.round(Number($('inp-jump').value) || 1)) - 1, j = 0;
+    while (j < NP - 1 && P[j].stage < st) j++;
+    S.idx = j; S.best = Math.max(S.best, j); S.ever = Math.max(S.ever, j); S.done = false; markReach(j); startLevel();
+    emit('stage', { idx: j, stage: P[j].stage, label: P[j].label, jump: true }); ui();
+  };
+  $('inp-jump').max = String(P[NP - 1].stage + 1);
+  $('chk-autobuy').onchange = function (e) { auto.buy = e.target.checked; if (auto.buy) { autoBuy(); autoMeta(); } ui(); };
+  $('chk-autorebirth').onchange = function (e) { auto.rebirth = e.target.checked; };
+  $('btn-draw').onclick = function () { if (!isLocked('Draw')) drawOne(); ui(); };
+  $('btn-draw-10').onclick = function () { if (isLocked('Draw')) return; var k = 0; while (k < 10 && drawOne(true)) k++; if (k) emit('draw', { count: k }); ui(); };
+  $('btn-merge').onclick = function () { if (!isLocked('Merge')) mergeAll(); ui(); };
+  $('btn-rebirth').onclick = function () { if (!isLocked('Rebirth')) doRebirth(false); ui(); };
+  $('btn-offline').onclick = function () {
+    if (isLocked('Offline')) return;
+    var r = offline(8 * 3600);
+    toast(TERM.offline + ': +' + fmt(r.money) + ' ' + CUR.soft.toLowerCase() + (r.money2 ? ', +' + fmt(r.money2) + ' ' + (CUR.soft2 || '').toLowerCase() : '') +
+      (r.hard ? ', +' + fmt(r.hard) + ' ' + CUR.hard.toLowerCase() : '') + ' (tính ' + fmtT(r.counted) + ')');
+    ui();
+  };
+  $('btn-daily').onclick = function () { S.wall = (Math.floor(S.wall / 86400) + 1) * 86400; checkDay(); toast('Ngày ' + (S.day + 1) + ': +' + fmt(D.daily_hard[S.day % D.daily_hard.length] || 0) + ' ' + CUR.hard.toLowerCase()); ui(); };
+  $('btn-reset').onclick = function () { reset(); };
+  $('btn-tune-reset').onclick = function () { TUNE_DEF.forEach(function (d) { $('sl-' + d.k).value = d.def; setTune(d.k, tval(d, d.def)); }); };
+  $('btn-export').onclick = function () {
+    var txt = yaml();
+    try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/yaml' })); a.download = 'playground_multipliers.yaml';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Đã tải playground_multipliers.yaml'); }
+    catch (e) { toast('Không tải được; chép từ ô bên dưới.'); }
+    $('out-yaml').value = txt;
+  };
+  $('btn-copy').onclick = function () {
+    var txt = yaml(); $('out-yaml').value = txt;
+    var done = function () { toast('Đã chép YAML hệ số'); };
+    try { navigator.clipboard.writeText(txt).then(done, function () { $('out-yaml').select(); document.execCommand('copy'); done(); }); }
+    catch (e) { $('out-yaml').select(); try { document.execCommand('copy'); done(); } catch (e2) {} }
+  };
+  window.addEventListener('resize', function () { resize(); });
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  reset();
+  var last = performance.now(), uiT = 0, chT = 0, tickT = 0, secT = 0;
+  function frameLoop(now) {
+    var real = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (!S.paused) {
+      var dt = real * speed, sub = speed <= 10 ? 0.05 : dt;
+      while (dt > 1e-9) { var d = Math.min(sub, dt); advance(d); dt -= d; }
+    }
+    secT += real;
+    if (secT >= 1) { rate.levels = stats.levels / secT; rate.wins = stats.wins / secT; rate.fails = stats.fails / secT; stats.levels = stats.wins = stats.fails = 0; secT = 0; }
+    draw(real);
+    uiT += real; chT += real; tickT += real;
+    if (uiT > 0.12) { uiT = 0; ui(); }
+    if (chT > 0.6) { chT = 0; charts(); }
+    if (tickT > 0.25 && !S.paused) { tickT = 0; emit('tick', { t: S.t, idx: S.idx, best: S.best, power: power(), money: S.money }); }
+    requestAnimationFrame(frameLoop);
+  }
+  requestAnimationFrame(frameLoop);
+  emit('ready', { flow: FLOW });
+}
+init();
+})();
+</script>
+<script>
+/* Kịch bản tân thủ trong playground: chạy OnboardingFlow + UnlockRules (#pg-flow) trên window.PG.
+   Cùng ngôn ngữ biểu thức với scripts/onboarding_check.py. */
+(function () {
+"use strict";
+var PG = window.PG, FLOW = PG && PG.flow;
+var $ = function (id) { return document.getElementById(id); };
+var card = $('onb');
+if (!PG || !FLOW || !FLOW.steps || !FLOW.steps.length) { if (card) card.hidden = true; return; }
+var D = PG.data, P = D.positions;
+var PREFIX = { step: 1, choice: 1, feature: 1, flag: 1, buy: 1, m: 1, ms: 1 };
+var SCALAR = { stage: 1, level: 1, cur_stage: 1, cur_level: 1, purchases: 1, draws: 1, merges: 1, summons: 1,
+  stars: 1, rebirths: 1, play_min: 1, day: 1, session: 1 };
+
+// ---------- biểu thức ----------
+function tokenize(s) {
+  var re = /\s*(>=|<=|==|!=|>|<|=|\(|\)|,|'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)/y, out = [], m;
+  while (re.lastIndex < s.length) {
+    if (/^\s*$/.test(s.slice(re.lastIndex))) break;
+    m = re.exec(s);
+    if (!m) throw new Error('sai cú pháp: ' + s);
+    out.push(m[1]);
+  }
+  return out;
+}
+function compile(src) {
+  src = (src || '').trim();
+  if (!src) return null;
+  var t = tokenize(src), i = 0;
+  function kw(w) { return t[i] && t[i].toLowerCase() === w; }
+  function orE() { var a = andE(); while (kw('or')) { i++; a = (function (x, y) { return function (e) { return x(e) || y(e); }; })(a, andE()); } return a; }
+  function andE() { var a = notE(); while (kw('and')) { i++; a = (function (x, y) { return function (e) { return x(e) && y(e); }; })(a, notE()); } return a; }
+  function notE() { if (kw('not')) { i++; var a = notE(); return function (e) { return !a(e); }; } return cmp(); }
+  function cmp() {
+    var a = term(), op = t[i];
+    if (['<', '>', '<=', '>=', '==', '!=', '='].indexOf(op) < 0) return a;
+    i++;
+    var b = term();
+    return function (e) {
+      var x = a(e), y = b(e);
+      switch (op) { case '<': return x < y; case '>': return x > y; case '<=': return x <= y; case '>=': return x >= y;
+        case '!=': return x != y; default: return x == y; } // eslint-disable-line eqeqeq
+    };
+  }
+  function term() {
+    var tok = t[i++];
+    if (tok === undefined) throw new Error('thiếu hạng tử: ' + src);
+    if (tok === '(') { var a = orE(); if (t[i++] !== ')') throw new Error('thiếu ): ' + src); return a; }
+    if (/^-?\d/.test(tok)) { var n = parseFloat(tok); return function () { return n; }; }
+    if (tok[0] === "'" || tok[0] === '"') { var str = tok.slice(1, -1); return function () { return str; }; }
+    var low = tok.toLowerCase();
+    if (low === 'true' || low === 'false') { var bv = low === 'true'; return function () { return bv; }; }
+    if (tok === 'reached') {
+      if (t[i++] !== '(') throw new Error('reached cần ( : ' + src);
+      var sA = orE(), lA = function () { return 1; };
+      if (t[i] === ',') { i++; lA = orE(); }
+      if (t[i++] !== ')') throw new Error('thiếu ): ' + src);
+      return function (e) { var S = sA(e), L = lA(e); return e.stage > S || (e.stage === S && e.level >= L); };
+    }
+    var dot = tok.indexOf('.');
+    if (dot > 0) {
+      var p = tok.slice(0, dot), k = tok.slice(dot + 1);
+      if (!PREFIX[p]) throw new Error("tiền tố lạ '" + p + "': " + src);
+      return function (e) { var v = (e[p] || {})[k]; return v === undefined ? (p === 'choice' ? '' : 0) : v; };
+    }
+    if (!SCALAR[tok]) throw new Error("biến lạ '" + tok + "': " + src);
+    return function (e) { return e[tok] || 0; };
+  }
+  var fn = orE();
+  if (i < t.length) throw new Error("thừa '" + t[i] + "': " + src);
+  return fn;
+}
+function pairs(s, sep) {
+  return (s || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
+    var j = x.indexOf(sep); return j < 0 ? [x, ''] : [x.slice(0, j).trim(), x.slice(j + 1).trim()];
+  });
+}
+
+// ---------- dữ liệu ----------
+var errors = [];
+function safe(src, where) { try { return compile(src); } catch (e) { errors.push(where + ': ' + e.message); return null; } }
+var rules = (FLOW.rules || []).map(function (r) {
+  return { feature: r.feature, cond: safe(r.condition, r.feature), ui: r.ui_before || 'hidden', notice: r.unlock_notice_key,
+    hint: r.hint_text_key, reason: r.story_reason };
+});
+var steps = {}, order = [];
+FLOW.steps.forEach(function (r) {
+  steps[r.id] = { id: r.id, type: r.type, enter: safe(r.enter_when, r.id), done: safe(r.done_when, r.id), next: r.next || '',
+    target: r.target || '', options: pairs(r.choice_options, '='), branches: {}, sets: r.sets || '',
+    resume: r.resume || 'continue', dialog: r.dialog_key || '', skippable: String(r.skippable).toLowerCase() === 'true',
+    max_min: r.max_min ? parseFloat(r.max_min) : null, event: r.analytics_event || '' };
+  pairs(r.branches, '>').forEach(function (b) { steps[r.id].branches[b[0]] = b[1]; });
+  order.push(r.id);
+});
+function line(key, fallback) {
+  var d = (FLOW.dialog || {})[key];
+  return d ? (d.speaker ? d.speaker + ': ' : '') + d.line : (fallback || key || '');
+}
+
+// ---------- trạng thái ----------
+var R = null, purchases = 0, enabled = true;
+PG.on('purchase', function (p) { if (String(p.id).indexOf('rebirth_') !== 0) purchases += p.count || 1; });
+function fresh() {
+  return { cur: order[0], phase: 'wait', done: {}, choice: {}, flag: {}, unlocked: {}, log: [], modal: false, t0: 0, warned: {} };
+}
+function env() {
+  var S = PG.state, b = P[Math.min(S.ever || S.best || 0, P.length - 1)], c = P[Math.min(S.idx || 0, P.length - 1)];
+  var squad = D.genre === 'hero_squad';
+  return { stage: b.stage + 1, level: b.level + 1, cur_stage: c.stage + 1, cur_level: c.level + 1, purchases: purchases,
+    draws: squad ? 0 : S.nDraws, summons: squad ? S.nDraws : 0, merges: squad ? 0 : S.nMerges, stars: squad ? S.nMerges : 0,
+    rebirths: S.rebirths, play_min: S.t / 60, day: S.day + 1, session: 1, step: R.done, choice: R.choice, feature: R.unlocked,
+    flag: R.flag, buy: S.upg, m: S, ms: S.reach || {} };
+}
+function note(kind, id, extra) {
+  var e = { t: PG.state.t, kind: kind, id: id, extra: extra || '' };
+  R.log.push(e);
+  var li = document.createElement('li');
+  li.textContent = fmtT(e.t) + ' · ' + ({ start: 'bắt đầu', done: 'xong', unlock: 'mở khoá', choice: 'chọn', skip: 'bỏ qua',
+    resume: 'thoát giữa chừng', warn: 'cảnh báo', end: 'hết kịch bản', error: 'lỗi' }[kind] || kind) + (id ? ' ' + id : '') +
+    (extra ? ' (' + extra + ')' : '');
+  if (kind === 'warn' || kind === 'error') li.className = 'bad';
+  $('onb-log').insertBefore(li, $('onb-log').firstChild);
+  PG.emit('onboarding', e);
+}
+function fmtT(s) { var m = Math.floor(s / 60); return (m >= 60 ? Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2) : m + 'm') + ('0' + Math.floor(s % 60)).slice(-2) + 's'; }
+function status() {
+  var s = steps[R.cur];
+  $('onb-now').textContent = !enabled ? 'Đang tắt.' : R.phase === 'end' || !s ? 'Đã hết kịch bản.' :
+    (R.phase === 'wait' ? 'Chờ bước ' : 'Đang ở bước ') + s.id + ' (' + s.type + ')' + (s.target ? ' → ' + s.target : '') +
+    (R.phase === 'active' && s.dialog ? ': ' + line(s.dialog) : '');
+  $('btn-onb-skip').disabled = !(enabled && s && R.phase === 'active' && s.skippable && !R.modal);
+  $('onb-feat').textContent = rules.map(function (r) { return r.feature + (R.unlocked[r.feature] ? ' ✓' : ' 🔒'); }).join(' · ');
+}
+
+// ---------- chặn / chỉ tay ----------
+var allowEl = null;
+function block(target) {
+  if (allowEl) allowEl.classList.remove('pg-allow');
+  allowEl = target ? $(target) : null;
+  if (allowEl) allowEl.classList.add('pg-allow');
+  document.body.classList.toggle('pg-blocking', !!target);
+}
+function lockAll() { rules.forEach(function (r) { if (!R.unlocked[r.feature]) PG.lockFeature(r.feature, r.ui === 'hidden' ? 'hide' : 'disable'); }); }
+function unlock(f) {
+  if (R.unlocked[f]) return;
+  R.unlocked[f] = true;
+  PG.unlockFeature(f);
+  var r = rules.filter(function (x) { return x.feature === f; })[0];
+  note('unlock', f);
+  PG.toast('Mở khoá ' + f + (r && r.notice ? ': ' + line(r.notice) : ''));
+}
+function applySets(str) {
+  (str || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (p) {
+    var m = /^(state|flag)\.(\w+)\s*(\+=|-=|=)\s*(.+)$/.exec(p);
+    if (!m) return;
+    var box = m[1] === 'flag' ? R.flag : PG.state, v = isNaN(+m[4]) ? m[4] : +m[4], b = box[m[2]] || 0;
+    box[m[2]] = m[3] === '=' ? v : (m[3] === '+=' ? b + v : b - v);
+  });
+}
+function complete(s, nxt) {
+  applySets(s.sets);
+  if (s.type === 'unlock' && s.target) unlock(s.target);
+  R.done[s.id] = true;
+  note('done', s.id, s.event);
+  PG.pointAt(null); block(null);
+  R.cur = nxt; R.phase = nxt && steps[nxt] ? 'wait' : 'end';
+  if (R.phase === 'end') note('end', '');
+}
+function modal(opt, then) {
+  R.modal = true;
+  var wasPaused = PG.state.paused;
+  PG.pause();
+  PG.showDialog(opt).then(function (v) { R.modal = false; if (!wasPaused) PG.play(); then(v); tick(); });
+}
+
+// ---------- vòng chạy ----------
+function tick() {
+  if (!R || !enabled) return;
+  var e = env();
+  rules.forEach(function (r) { if (!R.unlocked[r.feature] && r.cond && r.cond(e)) unlock(r.feature); });
+  for (var guard = 0; guard < 50; guard++) {
+    if (R.phase === 'end' || R.modal) break;
+    var s = steps[R.cur];
+    if (!s) { R.phase = 'end'; break; }
+    e = env();
+    if (R.phase === 'wait') {
+      if (s.enter && !s.enter(e)) break;
+      R.phase = 'active'; R.t0 = PG.state.t;
+      note('start', s.id);
+      if (s.type === 'point' || s.type === 'block') { PG.pointAt(s.target); if (s.type === 'block') block(s.target); }
+      if (s.type === 'choice') {
+        modal({ title: s.id, text: line(s.dialog, 'Chọn một hướng'), buttons: s.options.map(function (o) { return { label: o[1] || o[0], value: o[0] }; }) },
+          function (opt) { R.choice[s.id] = opt; note('choice', s.id, opt); complete(s, s.branches[opt] || s.next); });
+        break;
+      }
+      if (s.type === 'dialog' || s.type === 'reward' || s.type === 'unlock') {
+        var hasDone = !!s.done;
+        modal({ title: s.type === 'reward' ? 'Quà' : s.type === 'unlock' ? 'Mở khoá ' + s.target : s.id,
+          text: line(s.dialog, s.id) + (s.type === 'reward' && s.sets ? '\n' + s.sets : ''), buttons: [{ label: 'OK', value: true }] },
+          function () { if (!hasDone) complete(s, s.next); });
+        break;
+      }
+    }
+    if (s.type === 'block' && s.max_min != null && (PG.state.t - R.t0) / 60 > s.max_min && !R.warned[s.id]) {
+      R.warned[s.id] = 1; note('warn', s.id, 'block quá ' + s.max_min + ' phút');
+    }
+    if (!s.done || !s.done(e)) break;
+    complete(s, s.next);
+  }
+  status();
+}
+function start() {
+  R = fresh(); purchases = 0; $('onb-log').innerHTML = '';
+  PG.pointAt(null); block(null);
+  if (enabled) lockAll(); else rules.forEach(function (r) { PG.unlockFeature(r.feature); });
+  errors.forEach(function (m) { note('error', '', m); });
+  tick();
+}
+['tick', 'purchase', 'draw', 'merge', 'rebirth', 'stage', 'offline'].forEach(function (ev) { PG.on(ev, tick); });
+PG.on('reset', start);
+$('btn-onb-skip').onclick = function () {
+  var s = steps[R.cur];
+  if (s && R.phase === 'active' && s.skippable) { note('skip', s.id); complete(s, s.next); tick(); }
+};
+$('btn-onb-quit').onclick = function () {
+  var s = steps[R.cur];
+  if (s && R.phase === 'active' && !R.modal) {
+    note('resume', s.id, s.resume);
+    PG.pointAt(null); block(null);
+    if (s.resume.indexOf('skip_to:') === 0) { R.cur = s.resume.slice(8); R.phase = 'wait'; }
+    else if (s.resume === 'restart_step') R.phase = 'wait';
+  }
+  PG.offline(3600);
+  tick();
+};
+$('btn-onb-restart').onclick = function () { PG.reset(); };
+$('chk-onb').onchange = function (ev) { enabled = ev.target.checked; start(); };
+$('onb-src').textContent = FLOW.source || '';
+PG.onboarding = { state: function () { return R; }, compile: compile, tick: tick, restart: start };
+card.hidden = false;
+start();
+})();
+</script>
+</body></html>

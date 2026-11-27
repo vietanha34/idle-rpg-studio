@@ -1,0 +1,17 @@
+id,type,enter_when,done_when,next,target,choice_options,branches,sets,resume,skippable,max_min,dialog_key,analytics_event,_source
+intro,dialog,,,first_upgrade,,,,,continue,true,,ftue.intro,onb_intro_done,PROPOSED: ví dụ mẫu
+first_upgrade,block,,buy.Power >= 1,path_choice,btn-upgrade-Power,,,,restart_step,false,1,ftue.first_upgrade,onb_first_upgrade_done,PROPOSED: ví dụ mẫu
+path_choice,choice,,,,,A=Hoả lực;B=Thu nhập,A>path_power;B>path_income,,continue,false,,ftue.path_choice,onb_path_choice_done,PROPOSED: ví dụ mẫu
+path_power,point,,buy.Power >= 5,reach_draw,btn-upgrade-Power,,,,continue,false,,ftue.path_power,onb_path_power_done,PROPOSED: ví dụ mẫu
+path_income,point,,buy.Money >= 3,reach_draw,btn-upgrade-Money,,,,continue,false,,ftue.path_income,onb_path_income_done,PROPOSED: ví dụ mẫu
+reach_draw,dialog,,"reached(1, 3)",draw_unlock,,,,,continue,true,,ftue.reach_draw,onb_reach_draw_done,PROPOSED: ví dụ mẫu
+draw_unlock,unlock,,,draw_gift,Draw,,,,continue,false,,ftue.draw_unlock,onb_draw_unlock_done,PROPOSED: ví dụ mẫu
+draw_gift,reward,,,draw_point,,,,state.hard+=300;flag.got_gift=1,continue,false,,ftue.draw_gift,onb_draw_gift_done,PROPOSED: ví dụ mẫu
+draw_point,point,,draws >= 1,merge_unlock,btn-draw,,,,restart_step,false,,ftue.draw_point,onb_draw_point_done,PROPOSED: ví dụ mẫu
+merge_unlock,unlock,draws >= 2,,merge_point,Merge,,,,continue,false,,ftue.merge_unlock,onb_merge_unlock_done,PROPOSED: ví dụ mẫu
+merge_point,point,,merges >= 1,rebirth_unlock,btn-merge,,,,restart_step,false,,ftue.merge_point,onb_merge_point_done,PROPOSED: ví dụ mẫu
+rebirth_unlock,unlock,reached(13),,rebirth_story,Rebirth,,,,continue,false,,ftue.rebirth_unlock,onb_rebirth_unlock_done,PROPOSED: ví dụ mẫu
+rebirth_story,dialog,,,rebirth_point,,,,,skip_to:rebirth_point,true,,ftue.rebirth_story,onb_rebirth_story_done,PROPOSED: ví dụ mẫu
+rebirth_point,point,reached(16),rebirths >= 1,quest_unlock,btn-rebirth,,,,continue,false,,ftue.rebirth_point,onb_rebirth_point_done,PROPOSED: ví dụ mẫu
+quest_unlock,unlock,day >= 2 AND rebirths >= 1,,quest_gift,DailyQuest,,,,continue,false,,ftue.quest_unlock,onb_quest_unlock_done,PROPOSED: ví dụ mẫu
+quest_gift,reward,,,,,,,state.hard+=100;flag.quest_claimed=1,continue,false,,ftue.quest_gift,onb_quest_gift_done,PROPOSED: ví dụ mẫu

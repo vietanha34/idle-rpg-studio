@@ -12,6 +12,10 @@ skill của một game mẫu đã phân tích. Plugin không chứa bộ nào; n
   ref.py note <skill>         in đường dẫn skill_notes/<skill>.md nếu có
   ref.py starter [--genre g]  in đường dẫn bộ khởi đầu của kiểu game (dùng khi không có bộ cùng kiểu)
   ref.py check [<dir|zip>] [--genre g] [--sim] [--json]   kiểm tra bộ (scripts/ref_check.py)
+  ref.py rea-request --game "<tên>" --genre g [--apk p] [--out dir] [--stdout]
+                              điền templates/ref_pack/REA_REQUEST.md (yêu cầu REA xuất bộ theo
+                              references/ref_pack_spec.md); có design hiện tại thì ghi $D/.studio/rea_request.md
+  ref.py rea-status [--json]  REA đã cài chưa: installed | missing | unknown (cấu hình: references/rea.yaml)
 
 Thứ tự tìm: biến môi trường IDLE_REF -> design/.ref trong thư mục hiện tại -> không dùng.
 """
@@ -118,6 +122,75 @@ def ref_get(m, dotted):
     return cur
 
 
+def rea_config():
+    """Khối `rea:` của references/rea.yaml (chỗ cấu hình duy nhất về REA)."""
+    p = os.path.join(PLUGIN, "references", "rea.yaml")
+    return (yaml.safe_load(open(p, encoding="utf-8")) or {}).get("rea") or {}
+
+
+def _slug(text):
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text.replace("đ", "d").replace("Đ", "D"))
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-") or "game"
+
+
+def _current_design(repo="."):
+    """$D nếu repo có design/.current (như studio_state.resolve_design), không thì None."""
+    cur = os.path.join(repo, "design", ".current")
+    if not os.path.isfile(cur):
+        return None
+    slug = open(cur, encoding="utf-8").read().strip()
+    d = os.path.join(repo, "design", slug)
+    return os.path.abspath(d) if slug and os.path.isdir(d) else None
+
+
+def rea_request_text(game, genre, apk=None, out=None):
+    """Nội dung REA_REQUEST.md đã điền."""
+    gs = genres()["genres"]
+    if genre not in gs:
+        raise ValueError(f"kiểu game {genre!r} không có trong references/genres.yaml; có: {list(gs)}")
+    cfg = rea_config()
+    out = out or os.path.join("~", "idle-ref-packs", _slug(game))
+    vals = {"game": game, "genre": genre, "apk_path": apk or "<đường dẫn APK: người dùng điền>",
+            "out_dir": out, "plugin": PLUGIN, "sim_model": gs[genre].get("sim_model", ""),
+            "rea_skill": cfg.get("skill") or cfg.get("plugin", "rea"), "rea_mcp": cfg.get("mcp_server") or "-",
+            "rea_install": cfg.get("install", ""), "rea_doctor": cfg.get("doctor") or "-"}
+    text = open(os.path.join(PLUGIN, "templates", "ref_pack", "REA_REQUEST.md"), encoding="utf-8").read()
+    for k, v in vals.items():
+        text = text.replace("{" + k + "}", str(v))
+    return text
+
+
+def rea_status(home=None):
+    """(installed|missing|unknown, chi tiết). installed: ~/.claude.json có mcpServers.<mcp_server> (gốc hoặc trong
+    projects) hoặc có ~/.claude/skills/<skill>; missing: không có cả hai; unknown: không đọc được cấu hình."""
+    import json
+    cfg = rea_config()
+    home = home or os.path.expanduser("~")
+    mcp, skill = cfg.get("mcp_server") or cfg.get("plugin", "rea"), cfg.get("skill")
+    found, unreadable = [], []
+    if skill and os.path.isdir(os.path.join(home, ".claude", "skills", skill)):
+        found.append(f"skill ~/.claude/skills/{skill}")
+    cj = os.path.join(home, ".claude.json")
+    if os.path.exists(cj):
+        try:
+            data = json.load(open(cj, encoding="utf-8")) or {}
+            blocks = [data.get("mcpServers") or {}] + [(p or {}).get("mcpServers") or {}
+                                                       for p in (data.get("projects") or {}).values()
+                                                       if isinstance(p, dict)]
+            if any(isinstance(b, dict) and mcp in b for b in blocks):
+                found.append(f"mcpServers.{mcp} trong ~/.claude.json")
+        except (OSError, ValueError, AttributeError) as e:
+            unreadable.append(f"~/.claude.json: {e}")
+    if found:
+        return "installed", found
+    if unreadable:
+        return "unknown", unreadable
+    return "missing", []
+
+
 def main():
     if sys.argv[1:2] == ["check"]:
         import ref_check
@@ -132,7 +205,43 @@ def main():
     x = sub.add_parser("get"); x.add_argument("key")
     x = sub.add_parser("note"); x.add_argument("skill")
     x = sub.add_parser("starter"); x.add_argument("--genre")
+    x = sub.add_parser("rea-request"); x.add_argument("--game", required=True); x.add_argument("--genre")
+    x.add_argument("--apk"); x.add_argument("--out"); x.add_argument("--repo", default=".")
+    x.add_argument("--stdout", action="store_true", help="in ra thay vì ghi vào $D/.studio/rea_request.md")
+    x = sub.add_parser("rea-status"); x.add_argument("--json", action="store_true"); x.add_argument("--home")
     a = ap.parse_args()
+
+    if a.cmd == "rea-status":
+        st, info = rea_status(a.home)
+        if a.json:
+            import json
+            print(json.dumps({"status": st, "detail": info, "install": rea_config().get("install", "")},
+                             ensure_ascii=False))
+        else:
+            print(st)
+            for i in info:
+                print("  " + i, file=sys.stderr)
+            if st != "installed":
+                print("  cài: " + rea_config().get("install", ""), file=sys.stderr)
+        return
+
+    if a.cmd == "rea-request":
+        try:
+            text = rea_request_text(a.game, a.genre or genres()["default"], a.apk, a.out)
+        except ValueError as e:
+            sys.exit(str(e))
+        install = rea_config().get("install", "")
+        d = None if a.stdout else _current_design(a.repo)
+        if d:
+            p = os.path.join(d, ".studio", "rea_request.md")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+            print(p)
+        else:
+            print(text)
+        print("Cài REA nếu chưa có: " + install, file=sys.stderr)
+        return
 
     if a.cmd in ("set", "none"):
         os.makedirs(os.path.join(a.repo, "design"), exist_ok=True)
