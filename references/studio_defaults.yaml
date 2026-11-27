@@ -1,0 +1,20 @@
+# Mặc định của studio. Skill 01 hỏi xác nhận từng mục.
+# Sửa file này khi studio đổi chuẩn.
+engine: Unity 6
+platforms: [Android]
+orientation: portrait
+offline_progress: true
+fever_mode: false
+currencies:
+  soft: Credits-like (tiền mềm, mua nâng cấp)
+  hard: Crystal-like (tiền cứng, rút vũ khí)
+  rebirth: Core-like (tiền Rebirth)
+monetization_phase1: hooks_only        # quảng cáo và IAP chỉ để chỗ móc, đi qua RewardRouter.Grant, tắt bằng cờ
+reward_router: RewardRouter.Grant
+art_style: "3D bóng, khối bo tròn, màu kẹo"
+splash: "logo thật của studio"
+production: "harness agent studio tự làm code, art và âm thanh"
+phase1_scope: [auto_combat, upgrades, draw_merge_equip, boss, rebirth]
+reference_strictness: keep_exact     # khi có bộ tham chiếu: giữ nguyên công thức và hằng số, chỉ đổi tên
+language_docs: vi
+language_ids: en

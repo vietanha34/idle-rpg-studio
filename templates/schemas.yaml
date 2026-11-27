@@ -1,0 +1,385 @@
+# Schema mọi bảng trong $D/data/ (và vài bảng ở thư mục khác).
+# type: int | float | str | bool | list (phân tách bằng ;)
+# required: cột bắt buộc có giá trị. fk: bảng.cột phải tồn tại.
+# Mọi bảng số có cột _source (bắt buộc với dòng có số lấy từ bộ tham chiếu hoặc PROPOSED).
+# xlsx: tên workbook trong exports/ mà bảng thuộc về.
+
+ContentsOpen:
+  xlsx: Progression
+  key: feature
+  columns:
+    feature: {type: str, required: true}
+    stage: {type: int, required: true, min: 1}
+    level: {type: int, required: true, min: 1}
+    chapter: {type: int, fk: chapters.chapter}
+    reason: {type: str}
+    _source: {type: str, required: true}
+
+characters:
+  dir: 02_story
+  xlsx: Story
+  key: id
+  columns:
+    id: {type: str, required: true}
+    name: {type: str, required: true}
+    role: {type: str, required: true}          # gameplay role: pilot | companion | villain | npc ...
+    first_chapter: {type: int}
+    personality: {type: str}
+    catchphrase: {type: str}
+    art_key: {type: str}
+    art_notes: {type: str}
+
+chapters:
+  dir: 02_story
+  xlsx: Story
+  key: chapter
+  columns:
+    chapter: {type: int, required: true, min: 1}
+    title: {type: str, required: true}
+    stage_from: {type: int, required: true}
+    stage_to: {type: int, required: true}
+    boss_id: {type: str}
+    unlocks: {type: list}
+    summary: {type: str, required: true}
+
+dialog:
+  dir: 02_story
+  xlsx: Story
+  key: key
+  columns:
+    key: {type: str, required: true}
+    speaker: {type: str, required: true, fk: characters.id}
+    line: {type: str, required: true}
+    context: {type: str, required: true}
+
+Define:
+  xlsx: Formulas
+  key: key
+  columns:
+    key: {type: str, required: true}
+    value: {type: str, required: true}
+    _source: {type: str, required: true}
+
+Grade:
+  xlsx: Arsenal
+  key: grade
+  columns:
+    grade: {type: int, required: true, min: 0}
+    letter: {type: str, required: true}
+    damage_mult: {type: float}
+    merge_count: {type: int}
+    frame_color: {type: str}
+    _source: {type: str, required: true}
+
+Weapon:
+  xlsx: Arsenal
+  key: id
+  columns:
+    id: {type: int, required: true, min: 0}
+    name: {type: str, required: true}
+    grade: {type: int, required: true, fk: Grade.grade}
+    bullet_type: {type: str, required: true}
+    atk_damage: {type: float, required: true, min: 0}
+    atk_speed: {type: float, required: true, min: 0}
+    atk_boss: {type: float, min: 0}
+    skill_id: {type: str, fk: Skill.id}
+    art_key: {type: str, required: true}
+    description: {type: str}
+    _source: {type: str, required: true}
+
+Skill:
+  xlsx: Arsenal
+  key: id
+  columns:
+    id: {type: str, required: true}
+    name: {type: str, required: true}
+    trigger: {type: str, required: true}      # on_hit | chance | cooldown | passive
+    effect_id: {type: str, required: true, fk: Effect.id}
+    chance_pct: {type: float, min: 0, max: 100}
+    cooldown_s: {type: float, min: 0}
+    value_base: {type: float}
+    value_per_level: {type: float}
+    _source: {type: str, required: true}
+
+Effect:
+  xlsx: Arsenal
+  key: id
+  columns:
+    id: {type: str, required: true}
+    kind: {type: str, required: true}         # burn | slow | pierce | ricochet | split | stun | aoe ...
+    duration_s: {type: float, min: 0}
+    stack_rule: {type: str, required: true}   # none | refresh | add | max
+    cap: {type: float}
+    vfx_hint: {type: str}
+    sfx_hint: {type: str}
+    _source: {type: str, required: true}
+
+Gacha:
+  xlsx: Arsenal
+  key: pool
+  columns:
+    pool: {type: str, required: true}
+    currency: {type: str, required: true}
+    price: {type: float, required: true, min: 0}
+    rates: {type: str, required: true}        # "grade:pct;grade:pct", phải cộng 100
+    guarantee: {type: str}
+    pity: {type: str}
+    _source: {type: str, required: true}
+
+HeroAxis:
+  xlsx: Heroes
+  key: axis
+  columns:
+    axis: {type: str, required: true}         # tên trục trong game mới
+    ref_axis: {type: str}                     # trục tương ứng trong bộ tham chiếu (weapon_grade | skin | statue | pet ...)
+    combine: {type: str, required: true}      # mul | add
+    stat: {type: str, required: true}
+    unlock_feature: {type: str, fk: ContentsOpen.feature}
+    _source: {type: str, required: true}
+
+StageInfo:
+  xlsx: Progression
+  key: n
+  columns:
+    n: {type: int, required: true, min: 0}    # 10*stage + level, cả hai từ 0
+    stage: {type: int, required: true, min: 0}
+    level: {type: int, required: true, min: 0}
+    chapter: {type: int, fk: chapters.chapter}
+    hp_total: {type: float, required: true, min: 0}
+    money_total: {type: float, required: true, min: 0}
+    boss_id: {type: str}
+    boss_hp: {type: float, min: 0}
+    _source: {type: str, required: true}
+
+RebirthUpgradeInfo:
+  xlsx: Progression
+  key: track
+  columns:
+    track: {type: str, required: true}
+    value_base: {type: float, required: true}
+    value_mult: {type: float, required: true}
+    max_lv: {type: int, required: true}
+    price_base: {type: float, required: true}
+    price_growth: {type: float, required: true}
+    _source: {type: str, required: true}
+
+Currency:
+  xlsx: Economy
+  key: id
+  columns:
+    id: {type: str, required: true}
+    name: {type: str, required: true}
+    kind: {type: str, required: true}         # soft | hard | rebirth | event
+    ref_equiv: {type: str}
+    cap: {type: float}
+    _source: {type: str, required: true}
+
+Sources:
+  xlsx: Economy
+  key: id
+  columns:
+    id: {type: str, required: true}
+    currency: {type: str, required: true, fk: Currency.id}
+    source: {type: str, required: true}
+    amount_per_day_f2p: {type: float, min: 0}
+    unlock_feature: {type: str}
+    _source: {type: str, required: true}
+
+Sinks:
+  xlsx: Economy
+  key: id
+  columns:
+    id: {type: str, required: true}
+    currency: {type: str, required: true, fk: Currency.id}
+    sink: {type: str, required: true}
+    price: {type: str}
+    _source: {type: str, required: true}
+
+AdPlacement:
+  xlsx: Economy
+  key: id
+  columns:
+    id: {type: str, required: true}
+    placement: {type: str, required: true}
+    reward: {type: str, required: true}
+    daily_cap: {type: int, min: 0}
+    cooldown_s: {type: float, min: 0}
+    unlock_feature: {type: str}
+    _source: {type: str, required: true}
+
+IAPPacks:
+  xlsx: Monetization
+  key: sku
+  columns:
+    sku: {type: str, required: true}
+    name: {type: str, required: true}
+    price_usd: {type: float, required: true, min: 0}
+    contents: {type: str, required: true}
+    value_usd_equiv: {type: float, min: 0}
+    value_per_usd: {type: float, min: 0}
+    trigger: {type: str}
+    purchase_limit: {type: str}
+    segment: {type: str}                      # all | non_payer | minnow | dolphin | whale
+    _source: {type: str, required: true}
+
+VipTiers:
+  xlsx: Monetization
+  key: tier
+  columns:
+    tier: {type: int, required: true, min: 0}
+    spend_usd: {type: float, required: true, min: 0}
+    perks: {type: str, required: true}
+    _source: {type: str, required: true}
+
+Pass:
+  xlsx: Monetization
+  key: level
+  columns:
+    level: {type: int, required: true, min: 1}
+    xp: {type: float, required: true}
+    free_reward: {type: str}
+    premium_reward: {type: str}
+    _source: {type: str, required: true}
+
+MissionInfo:
+  xlsx: LiveOps
+  key: id
+  columns:
+    id: {type: str, required: true}
+    period: {type: str, required: true}       # daily | weekly | season | achievement
+    goal: {type: str, required: true}
+    target: {type: float, required: true}
+    reward: {type: str, required: true}
+    _source: {type: str, required: true}
+
+LiveOpsCalendar:
+  dir: ops
+  xlsx: LiveOps
+  key: id
+  columns:
+    id: {type: str, required: true}
+    week: {type: int, required: true, min: 1}
+    event: {type: str, required: true}
+    kind: {type: str, required: true}
+    duration_d: {type: float, required: true}
+    hard_currency_added: {type: float}
+    offer_sku: {type: str}
+
+FTUE:
+  dir: journey
+  xlsx: Journey
+  key: step
+  columns:
+    step: {type: int, required: true, min: 0}
+    name: {type: str, required: true}
+    start_when: {type: str, required: true}
+    hand_points_to: {type: str, required: true}
+    done_when: {type: str, required: true}
+    dialog_key: {type: str}
+    analytics_event: {type: str}
+    _source: {type: str, required: true}
+
+StuckFixes:
+  dir: journey
+  xlsx: Journey
+  key: id
+  columns:
+    id: {type: str, required: true}
+    where: {type: str, required: true}
+    profile: {type: str, required: true}
+    symptom_metric: {type: str, required: true}
+    cause: {type: str, required: true}
+    fix_free: {type: str, required: true}
+    fix_ad: {type: str, required: true}
+    fix_paid: {type: str, required: true}
+    offer_sku: {type: str}
+
+OfferTriggers:
+  dir: journey
+  xlsx: Journey
+  key: id
+  columns:
+    id: {type: str, required: true}
+    sku: {type: str, required: true}
+    condition: {type: str, required: true}
+    cooldown_h: {type: float}
+    segment: {type: str}
+
+events:
+  dir: ops
+  xlsx: Analytics
+  key: name
+  columns:
+    name: {type: str, required: true}
+    fires_when: {type: str, required: true}
+    params: {type: str}
+    kpi: {type: str}
+
+remote_config:
+  dir: ops
+  xlsx: Analytics
+  key: key
+  columns:
+    key: {type: str, required: true}
+    table_or_const: {type: str, required: true}
+    default: {type: str}
+    ab_test: {type: str}
+
+AssetList:
+  dir: art
+  xlsx: Art
+  key: art_key
+  columns:
+    art_key: {type: str, required: true}
+    kind: {type: str, required: true}
+    description: {type: str, required: true}
+    used_by: {type: str}
+    priority: {type: str}
+
+AudioList:
+  dir: art
+  xlsx: Art
+  key: id
+  columns:
+    id: {type: str, required: true}
+    kind: {type: str, required: true}         # music | sfx | ui | voice
+    description: {type: str, required: true}
+    used_by: {type: str}
+
+WaveInfo:
+  xlsx: Progression
+  columns:
+    stage: {type: int, required: true, min: 1}
+    level: {type: int, required: true, min: 1}
+    wave_count: {type: float, required: true}
+    wave_duration: {type: float, required: true}     # % thời lượng chuẩn
+    enemy_count: {type: float, required: true}
+    enemy_interval: {type: float, required: true}
+    enemy_speed_mul: {type: float, required: true}   # %
+    enemy_hp_mul: {type: float, required: true}      # %
+    enemy_money_mul: {type: float, required: true}   # %
+    boss_hp_mul: {type: float, required: true}       # %
+    _source: {type: str, required: true}
+
+BossInfo:
+  xlsx: Progression
+  key: id
+  columns:
+    id: {type: str, required: true}
+    chapter: {type: int, required: true, fk: chapters.chapter}
+    stage: {type: int, required: true}
+    hp_mul_pct: {type: float, required: true}
+    behavior: {type: str, required: true}
+    art_key: {type: str}
+    _source: {type: str, required: true}
+
+EventInfo:
+  xlsx: LiveOps
+  key: id
+  columns:
+    id: {type: str, required: true}
+    name: {type: str, required: true}
+    kind: {type: str, required: true}
+    rules: {type: str, required: true}
+    rewards: {type: str, required: true}
+    _source: {type: str, required: true}

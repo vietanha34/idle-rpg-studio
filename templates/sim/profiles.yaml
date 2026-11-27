@@ -1,0 +1,8 @@
+# Hồ sơ người chơi. check_targets: hồ sơ dùng để so mục tiêu mốc.
+profiles:
+  f2p_active:  {sessions_per_day: 4, session_minutes: 30, check_targets: true}
+  f2p_mid:     {sessions_per_day: 3, session_minutes: 10}
+  f2p_low:     {sessions_per_day: 1, session_minutes: 5}
+  minnow:      {sessions_per_day: 3, session_minutes: 15, hard_per_day: 100}        # gói nạp đầu chia theo ngày
+  dolphin:     {sessions_per_day: 4, session_minutes: 20, hard_per_day: 400, rebirth_mult: 2}
+  vip:         {sessions_per_day: 5, session_minutes: 30, hard_per_day: 1500, rebirth_mult: 5}

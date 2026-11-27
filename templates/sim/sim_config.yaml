@@ -1,0 +1,30 @@
+# Cấu hình simulator. Đường dẫn tương đối với file này ($D/sim/).
+# Nếu có bộ tham chiếu, `model.sim_config` của bộ là giá trị nền; khóa ở đây ghi đè lên.
+rules_ref: ../06_formulas/rules_ref.py     # bản của game (skill 06); xoá dòng này để dùng model.rules_ref của bộ tham chiếu
+tables:
+  weapon: ../data/Weapon.csv                # cột id, atk_damage, atk_speed
+  # wave: ../data/WaveInfo.csv              # schema WaveInfo; bỏ trống để dùng tables.wave của bộ tham chiếu
+seed: 1
+
+# Hằng của game. Giá trị khởi điểm; skill 10 thay bằng Define.csv / formulas.md của game và ghi nguồn.
+power_curve: {base: 100, mult: 1.08, digits: 3}   # giá trị nâng cấp sức mạnh theo cấp
+speed_curve: {base: 100, per_lv: 8, cap_lv: 75, after: 1.6}   # % tốc bắn theo cấp
+cooldown_clamp: [0.05, 2.0]                 # giây giữa hai phát, kẹp dưới/trên
+max_units: 10                               # số đơn vị bắn tối đa
+max_grade: 12                               # bậc vũ khí cao nhất (đếm từ 0)
+draw_cost: 100                              # tiền cứng mỗi lượt rút
+boss_clear_hard: 150                        # tiền cứng khi hạ boss lần đầu
+daily_hard: [70, 200, 400, 600, 800, 1000, 1500]   # điểm danh 7 ngày
+
+# Chính sách của sim (không phải luật game)
+rebirth_after_fails: 3
+rebirth_min_gain: 10
+window_scale: 1.0                           # PROPOSED [I]: thời gian chịu được mỗi level
+gap_ratio_alert: 3.0                        # cảnh báo khi khoảng giữa hai lần mua tăng quá ×3 trong 1 giờ
+stall_minutes: 30
+tolerance_pct: 20
+# Mục tiêu mốc, phút chơi tích cực. Skill 10 lấy từ brief.md / answers.yaml.
+targets:
+  first_purchase: 0.17
+  open_Rebirth: 22.5
+  first_rebirth: 90

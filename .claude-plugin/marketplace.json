@@ -1,0 +1,11 @@
+{
+  "name": "idle-rpg-studio",
+  "owner": { "name": "Luu Viet Anh" },
+  "plugins": [
+    {
+      "name": "idle",
+      "source": "./",
+      "description": "Bộ skill thiết kế game Idle RPG (18 skill, 6 chặng)."
+    }
+  ]
+}

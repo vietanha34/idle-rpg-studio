@@ -1,0 +1,117 @@
+# idle-rpg-studio
+
+Plugin Claude Code gồm 18 skill để thiết kế trọn một game Idle RPG nguyên bản. Bộ skill đi qua mọi bước: phỏng vấn định hướng, cốt truyện, vũ khí và gacha, công thức, tiến trình, kinh tế, IAP, simulator cân bằng, hành trình người chơi, LiveOps, analytics, art brief, GDD hoàn chỉnh và gói bàn giao cho đội phát triển.
+
+Mọi bảng số lưu dạng CSV có kiểm schema, xuất ra Excel được, và mỗi dòng có cột nguồn để biết số đó từ đâu ra.
+
+## Cài đặt
+
+Cần Claude Code và Python 3.10+ với `pyyaml`, `openpyxl` (`pip3 install pyyaml openpyxl`; thêm `matplotlib` nếu muốn biểu đồ simulator).
+
+Trong Claude Code:
+
+```
+/plugin marketplace add vietanha34/idle-rpg-studio
+/plugin install idle@idle-rpg-studio
+```
+
+Lấy bản mới: `/plugin marketplace update idle-rpg-studio`.
+
+## Dùng
+
+Mở Claude Code ở repo của game mới (hoặc một thư mục trống), rồi:
+
+```
+/idle:studio new Mèo phi công      # tạo design/meo-phi-cong/ và bắt đầu phỏng vấn
+/idle:studio                       # chạy bước kế tiếp
+/idle:studio status                # xem 17 bước, bước nào lỗi thời
+/idle:studio rerun arsenal         # chạy lại một bước
+```
+
+Mỗi skill cũng gọi riêng được: `/idle:interview`, `/idle:arsenal`, `/idle:simulator`...
+
+## 18 skill
+
+| # | Skill | Chặng | Đầu ra chính |
+| --- | --- | --- | --- |
+| 00 | studio | điều phối | `state.json`, `decisions.md` |
+| 01 | interview | A Định hướng | `01_vision/answers.yaml`, `brief.md` |
+| 02 | world-story | A | `02_story/world.md`, `characters.csv`, `chapters.csv`, `dialog.csv`, `glossary.yaml` |
+| 03 | core-loop | A | `03_loop/core_loop.md`, `data/ContentsOpen.csv` |
+| 04 | hero-system | B Nội dung | `data/HeroAxis.csv`, `exports/Heroes.xlsx` |
+| 05 | arsenal | B | `data/{Weapon,Grade,Skill,Effect,Gacha}.csv`, `exports/Arsenal.xlsx` |
+| 06 | formulas | C Con số | `06_formulas/formulas.md`, `rules_ref.py`, `cases.json`, `data/Define.csv` |
+| 07 | progression | C | `data/{WaveInfo,StageInfo,BossInfo,RebirthUpgradeInfo}.csv` |
+| 08 | economy | C | `data/{Currency,Sources,Sinks,AdPlacement}.csv` |
+| 09 | monetization | C | `data/{IAPPacks,ShopProduct,Pass,VipTiers}.csv` |
+| 10 | simulator | D Kiểm chứng | `sim/out/*`, `sim/sim_report.md` |
+| 11 | player-journey | D | `journey/{journey.md,FTUE.csv,StuckFixes.csv,OfferTriggers.csv}` |
+| 12 | liveops | E Vận hành | `ops/LiveOpsCalendar.csv`, `data/MissionInfo.csv` |
+| 13 | analytics | E | `ops/{kpi.md,events.csv,remote_config.csv,ab_tests.md}` |
+| 14 | art-audio-brief | E | `art/{art_bible.md,AssetList.csv,AudioList.csv,screens.md}` |
+| 15 | design-review | F Đóng gói | `review/review.md` |
+| 16 | gdd-compile | F | `gdd/00–13`, `exports/GameData.xlsx` |
+| 17 | harness-handoff | F | `handoff/{tech_spec.md,START_HERE.md,prompt_phaseN.md,pack/}` |
+
+Điểm duyệt (skill dừng chờ bạn xác nhận): sau 01, sau 06, sau 10, trước khi giao 17.
+
+## Bộ tham chiếu (tuỳ chọn)
+
+Plugin không kèm dữ liệu của game nào. Nếu bạn có một **bộ tham chiếu** (công thức, hằng số, bảng số, ghi chú của một game mẫu đã phân tích), các skill sẽ lấy số từ bộ đó và ghi nguồn cho từng dòng. Không có thì mọi số là đề xuất và simulator kiểm chứng.
+
+Bộ tham chiếu là một thư mục hoặc file zip có `ref.yaml` ở gốc:
+
+```yaml
+kind: idle_reference_pack
+format: 1
+name: "Tên game mẫu"
+rules: rules.md                 # quy tắc riêng: thứ tự nguồn, cách ghi nguồn
+notes_dir: skill_notes          # skill_notes/<skill>.md: chỉ dẫn cụ thể cho từng skill
+glossary_seed: glossary.yaml    # thuật ngữ gốc cần đổi tên
+model:
+  rules_ref: model/rules_ref.py # công thức chạy được (giao kèo trong scripts/default_model.py)
+  sim_config: sim.yaml          # giá trị nền cho simulator
+tables: {constants: ..., weapon: ..., wave: ...}
+columns: {wave: {enemy_count: <tên cột trong bảng gốc>, ...}}
+originality: {banned_terms: [...], banned_regex: [...], label_columns: [...]}
+```
+
+Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, hoặc `/idle:studio ref <đường dẫn>`, hoặc biến môi trường `IDLE_REF`. Xem bộ đang dùng: `python3 scripts/ref.py show`.
+
+## Phỏng vấn (skill 01)
+
+- Câu đầu hỏi bộ tham chiếu: có dùng không, đường dẫn, bám tới mức nào (giữ nguyên số / giữ khung / chỉ tham khảo), lấy phần nào.
+- Vòng 0 xác nhận từng mục chuẩn studio (engine, nền tảng, hướng màn hình, offline, kiếm tiền phase 1, art, đội làm, phạm vi MVP), mỗi mục một câu riêng.
+- Sáu vòng tiếp theo: fantasy và cảm xúc, gameplay, tiến trình, kiếm tiền, cốt truyện, thị trường và vận hành.
+- Mỗi câu có lý do hỏi; câu con xuất hiện theo câu trả lời trước.
+- Hai chế độ: Hỏi sâu (khoảng 75 câu) và Hỏi nhanh (41 câu lõi).
+- Sửa chuẩn studio trong `references/studio_defaults.yaml`, sửa câu hỏi trong `references/interview.yaml`.
+
+## Script (`scripts/`)
+
+| Script | Việc |
+| --- | --- |
+| `studio_state.py` | init / status / next / done / approve / reset; hash đầu vào để biết bước lỗi thời |
+| `validate.py` | kiểm CSV theo `templates/schemas.yaml`: cột, kiểu, khoảng, khóa, khóa ngoại, tỉ lệ gacha |
+| `export_xlsx.py` | CSV → `exports/*.xlsx` (dòng đề xuất chưa chốt tô vàng); `--all-in-one` ra `GameData.xlsx` |
+| `import_xlsx.py` | Excel đã sửa → CSV, in khác biệt trước khi `--write` |
+| `originality_scan.py` | quét tên, thương hiệu và key asset của game tham chiếu (theo `ref.yaml` và glossary) |
+| `ref.py` | trỏ, xem, đọc bộ tham chiếu |
+| `sim_core.py` + `default_model.py` | simulator tiến trình 30 ngày, nhiều hồ sơ người chơi, mốc, điểm kẹt, cổng sai lệch ±20%; công thức của game cắm vào qua `rules_ref.py` |
+
+## Thư mục
+
+- `skills/<tên>/SKILL.md`: 18 skill.
+- `references/`: quy tắc chung, thứ tự các bước (`pipeline.yaml`), bộ câu hỏi phỏng vấn, chuẩn studio, nguyên tắc thiết kế, khung GDD, mẫu prompt bàn giao.
+- `templates/`: schema các bảng, khung thư mục thiết kế, cấu hình simulator.
+
+## Giới hạn đã biết
+
+- Model simulator mặc định có vài chỗ xấp xỉ, đánh dấu `PROPOSED`; skill 10 thay bằng công thức của game.
+- Simulator dùng float của Python, tràn quanh 1e308. Hồ sơ nào tràn được ghi trong `summary.json` (`overflow_profiles`).
+
+## Thay đổi
+
+- **0.3.0**: tách dữ liệu tham chiếu khỏi plugin; skill đọc bộ tham chiếu qua `ref.yaml` (`scripts/ref.py`); phỏng vấn hỏi bộ tham chiếu ngay câu đầu.
+- **0.2.0**: phỏng vấn sâu hơn, vòng 0 hỏi riêng từng mục chuẩn studio, thêm câu con, lý do hỏi, chế độ Hỏi sâu / Hỏi nhanh.
+- **0.1.0**: bản đầu, 18 skill.

@@ -1,0 +1,63 @@
+# Quy tắc chung của bộ skill `idle`
+
+Mọi skill trong plugin đọc file này trước khi làm việc. Khi file này và một SKILL.md khác nhau, file này thắng; khi người dùng nói khác trong phiên, người dùng thắng.
+
+- `$ROOT` = thư mục gốc plugin (hai cấp trên thư mục của SKILL.md đang chạy).
+- `$D` = thư mục thiết kế của game đang làm, mặc định `design/<slug>/` trong repo của game (đọc `design/.current` để biết slug).
+- `$REF` = bộ tham chiếu đang dùng: `python3 $ROOT/scripts/ref.py path` (trống = không dùng).
+
+## 1. Bộ tham chiếu
+
+Bộ tham chiếu là một thư mục (hoặc zip) có `ref.yaml` ở gốc, chứa công thức, hằng số, bảng số và ghi chú của một game mẫu đã phân tích. Plugin không kèm bộ nào; skill 01 hỏi người dùng đường dẫn và ghi vào `design/.ref` (`ref.py set <path>`), hoặc người dùng đặt biến môi trường `IDLE_REF`.
+
+Khi có `$REF`:
+
+1. Đọc `$REF/ref.yaml` (bản kê). `python3 $ROOT/scripts/ref.py show` in tóm tắt.
+2. Đọc file `rules` của bộ (quy tắc riêng: thứ tự nguồn, cách ghi nguồn, nhãn tin cậy). Nó bổ sung cho file này.
+3. Mỗi skill đọc `$REF/<notes_dir>/<skill>.md` nếu có (`ref.py note <skill>` in đường dẫn). Ghi chú đó cụ thể hơn SKILL.md (file nguồn, số giữ nguyên, cột cần chép); chỗ hai bên khác nhau, theo ghi chú.
+4. Mức bám theo `reference.strictness` trong `$D/01_vision/answers.yaml`:
+   - **Giữ nguyên**: công thức và hằng số lấy nguyên từ bộ, không làm tròn, đổi tỉ lệ hay "cải tiến". Muốn đổi thì ghi D-entry đề xuất và hỏi người dùng.
+   - **Giữ khung**: giữ cấu trúc công thức và bảng; được chỉnh số, mỗi số chỉnh có D-entry.
+   - **Chỉ tham khảo**: lấy ý tưởng; mọi số là của game, ghi PROPOSED kèm lý do.
+5. Chỉ lấy từ bộ những phần có trong `reference.borrow`.
+
+Không có `$REF`: thiết kế từ nguyên tắc trong `$ROOT/references/handbook.md`; mọi số là PROPOSED có lý do, simulator (skill 10) là nơi kiểm chứng.
+
+Mỗi số, mỗi quy tắc ghi nguồn. Trong CSV, nguồn nằm ở cột `_source` (dạng do file `rules` của bộ quy định, ví dụ `<file> <cột> <dòng>` hoặc `<hàm> <địa chỉ>`).
+
+## 2. Giá trị chưa có nguồn → PROPOSED
+
+1. Tìm trước trong bộ tham chiếu (nếu có) theo chỉ dẫn của file `rules` của bộ.
+2. Không thấy: đặt thành hằng có tên, chọn giá trị khởi điểm có lý do, `_source` = `PROPOSED: <lý do>; real value in <nơi có thể chứa giá trị thật, nếu biết>`.
+3. Ghi vào đầu `$D/decisions.md` mục "PROPOSED chờ duyệt". Không bao giờ trình bày số đoán là số đã kiểm chứng.
+
+## 3. Nhãn tin cậy
+
+Dùng nhãn của bộ tham chiếu nếu bộ có. Mặc định: ✅ đã đối chiếu nhiều nguồn, ☑️ đọc một lần, 🟢 dữ liệu, 🔵 tính ra, 🟠 suy luận. Trong code tham chiếu: [S] đọc từ code, [D] từ dữ liệu, [I] suy luận, [P] đề xuất. 🟠/[I] dùng cách đọc đã nêu và ghi một D-entry.
+
+## 4. Game phải nguyên bản
+
+- Lấy cơ chế và con số. Không lấy tên, nhân vật, art, lời thoại, cốt truyện, key asset hay chữ hiển thị của game tham chiếu.
+- Mọi tên trong game đi qua `$D/glossary.yaml` (thuật ngữ gốc → tên game). Tên gốc chỉ được xuất hiện trong cột `_source`, trong `glossary.yaml` và trong ghi chú nguồn.
+- `scripts/originality_scan.py` chặn file còn tên gốc (đọc mục `originality` của `ref.yaml` và `banned_extra` của glossary).
+
+## 5. Mặc định của studio
+
+Đọc `$ROOT/references/studio_defaults.yaml`. Skill 01 xác nhận từng mục với người dùng; các skill sau dùng giá trị trong `answers.yaml`.
+
+## 6. Dữ liệu và trao đổi giữa skill
+
+- CSV trong `$D/data/` là nguồn sự thật cho mọi bảng số. File `.xlsx` trong `$D/exports/` sinh bằng `scripts/export_xlsx.py`, không sửa tay; nếu người dùng sửa Excel thì chạy `scripts/import_xlsx.py` để đọc ngược và xem khác biệt trước khi ghi.
+- Schema mọi bảng nằm trong `$ROOT/templates/schemas.yaml`. Bảng mới phải thêm schema trước khi ghi.
+- Sau khi ghi xong, skill chạy `python3 $ROOT/scripts/studio_state.py done <skill> --design $D` để ghi hash đầu ra; skill 00 dùng hash để đánh dấu bước lỗi thời.
+- Không đổi số của một bước đã chốt (`state.json` status `done` và đã duyệt). Bước sau chỉ làm được khi đổi số bước trước → dừng, ghi D-entry, hỏi người dùng.
+
+## 7. Cách hỏi người dùng
+
+- Dùng công cụ hỏi trắc nghiệm của Claude Code (AskUserQuestion) khi có; mỗi lượt tối đa 4 câu, luôn có lựa chọn đề xuất đặt đầu tiên, kèm "(Đề xuất)".
+- Tài liệu thiết kế viết tiếng Việt; định danh, tên cột, khóa, code viết tiếng Anh không dấu.
+- Ở các điểm duyệt (sau 01, sau 06, sau 10, trước khi giao 17) phải dừng và chờ người dùng đồng ý.
+
+## 8. Nhật ký quyết định
+
+`$D/decisions.md` có hai phần: "PROPOSED chờ duyệt" (đầu file) và "D-entry" (đánh số D-001, D-002...). Mỗi D-entry: ngày, skill, quyết định, lý do, nguồn, ai duyệt.

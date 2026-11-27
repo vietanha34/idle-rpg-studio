@@ -1,0 +1,664 @@
+# Bộ câu hỏi phỏng vấn của skill 01 (v0.2). Mỗi câu ghi vào một trường của answers.yaml.
+#
+# Khóa của một câu:
+#   field     tên trường trong answers.yaml (giữ nguyên tên cũ để các skill sau đọc được)
+#   q         câu hỏi (ngắn, một ý)
+#   why       vì sao hỏi: một câu, hiện làm mô tả của câu hỏi để người dùng chọn có hiểu biết
+#   options   danh sách lựa chọn; `free` = tự nhập; phần tử đầu là đề xuất
+#   default   giá trị đề xuất; "ask" = không có đề xuất, skill đưa 2–3 gợi ý theo ý tưởng của người dùng
+#   studio    true = mặc định của studio (studio_defaults.yaml). Vẫn hỏi riêng từng câu, đề xuất "Giữ chuẩn studio"
+#   multi     true = chọn nhiều
+#   depth     core = luôn hỏi; deep = chỉ hỏi ở chế độ "Hỏi sâu" (mặc định của skill)
+#   follow_up danh sách câu hỏi con, mỗi câu có `when` (giá trị của câu cha làm câu con xuất hiện; "*" = luôn)
+#   used_by   skill dùng trường này
+#
+# Thứ tự vòng: reference → studio → fantasy → gameplay → progression → monetization → story → production.
+# Mỗi lượt hỏi tối đa 4 câu, mỗi lượt cùng một chủ đề nhỏ (`group`).
+
+rounds:
+  # ------------------------------------------------------------------
+  - id: reference
+    title: "Bước đầu · Bộ tham chiếu"
+    note: >
+      Bộ tham chiếu là thư mục hoặc file zip có ref.yaml: công thức, bảng số, ghi chú của một game mẫu đã phân tích.
+      Hỏi trước mọi vòng khác, vì nó đổi lựa chọn đề xuất của nhiều câu sau. Nếu design/.ref đã có, lựa chọn đầu là
+      "Giữ bộ đang dùng: <name>" (lấy từ `ref.py show`).
+    questions:
+      - field: reference.use
+        group: ref
+        q: "Có dùng bộ tham chiếu (game mẫu đã phân tích) không?"
+        why: "Có bộ thì công thức, hằng số và bảng số được lấy từ bộ, có nguồn; không có thì mọi số là đề xuất và simulator kiểm."
+        options: ["Có, tôi đưa đường dẫn thư mục hoặc file zip", "Không, thiết kế từ đầu"]
+        default: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+        depth: core
+        used_by: [interview, formulas, arsenal, progression, economy, simulator, originality]
+        follow_up:
+          - field: reference.path
+            when: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+            q: "Đường dẫn bộ tham chiếu?"
+            why: "Skill chạy `ref.py set <đường dẫn>`, ghi vào design/.ref. Zip được giải nén cạnh file zip."
+            options: free
+            default: ask
+            depth: core
+            used_by: [interview]
+          - field: reference.strictness
+            when: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+            q: "Bám bộ tham chiếu tới mức nào?"
+            why: "Giữ nguyên thì có nguồn cho mọi số và cân bằng đã được kiểm ngoài thực tế; càng chỉnh nhiều càng phải dựa vào simulator."
+            options: ["Giữ nguyên công thức và hằng số, chỉ đổi tên (chuẩn studio)", "Giữ khung, cho chỉnh số có ghi quyết định", "Chỉ tham khảo ý tưởng"]
+            default: "Giữ nguyên công thức và hằng số, chỉ đổi tên (chuẩn studio)"
+            studio: true
+            depth: core
+            used_by: [formulas, arsenal, progression, economy, monetization, simulator]
+          - field: reference.borrow
+            when: "Có, tôi đưa đường dẫn thư mục hoặc file zip"
+            q: "Lấy những phần nào từ bộ? (chọn nhiều)"
+            options: ["Công thức chiến đấu và nâng cấp", "Vũ khí, gacha, gộp", "Wave, stage, boss, Rebirth", "Kinh tế và quảng cáo", "IAP, shop, pass", "FTUE và lịch mở tính năng", "LiveOps và nhiệm vụ"]
+            multi: true
+            default: ["Công thức chiến đấu và nâng cấp", "Vũ khí, gacha, gộp", "Wave, stage, boss, Rebirth", "Kinh tế và quảng cáo", "IAP, shop, pass", "FTUE và lịch mở tính năng", "LiveOps và nhiệm vụ"]
+            depth: deep
+            used_by: [arsenal, formulas, progression, economy, monetization, player-journey, liveops]
+
+  # ------------------------------------------------------------------
+  - id: studio
+    title: "Vòng 0 · Chuẩn studio (xác nhận từng mục)"
+    note: >
+      Thay cho câu gộp "Giữ chuẩn studio" của v0.1. Mỗi mục là một câu riêng, lựa chọn đầu luôn là
+      "Giữ chuẩn studio (Đề xuất)". Câu con chỉ hỏi khi câu cha đổi khỏi chuẩn hoặc khi cần chi tiết số.
+    questions:
+      # --- nhóm: nền tảng
+      - field: production.engine_platform
+        group: platform
+        q: "Engine?"
+        why: "Quyết định cấu trúc code, định dạng bảng dữ liệu và prompt cho harness."
+        options: ["Unity 6 (chuẩn studio)", "Unity 2022 LTS", "Cocos Creator", free]
+        default: "Unity 6 (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [harness-handoff]
+      - field: production.platforms
+        group: platform
+        q: "Nền tảng ra mắt?"
+        why: "iOS kéo theo yêu cầu ATT, StoreKit và thử nghiệm thiết bị riêng."
+        options: ["Android trước (chuẩn studio)", "Android và iOS cùng lúc", "Android, iOS sau 1–2 tháng"]
+        default: "Android trước (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [harness-handoff, monetization]
+      - field: production.orientation
+        group: platform
+        q: "Hướng màn hình?"
+        why: "Màn dọc chơi một tay, đổi bố cục sân bắn và mọi màn hình UI."
+        options: ["Dọc (chuẩn studio)", "Ngang"]
+        default: "Dọc (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [core-loop, art-audio-brief]
+      - field: production.min_device
+        group: platform
+        q: "Máy yếu nhất phải chạy mượt?"
+        why: "Giới hạn số đạn, hạt hiệu ứng và số quái cùng lúc trong skill arsenal và art."
+        options: ["Android tầm thấp 3 GB RAM, 30 fps", "Tầm trung 4–6 GB, 60 fps", free]
+        default: "Android tầm thấp 3 GB RAM, 30 fps"
+        depth: deep
+        used_by: [arsenal, art-audio-brief, harness-handoff]
+
+      # --- nhóm: offline và Fever
+      - field: gameplay.offline
+        group: offline
+        q: "Có thu nhập khi vắng mặt (offline)?"
+        why: "Offline là lý do người chơi quay lại; nếu có bộ tham chiếu, công thức offline của bộ đi kèm."
+        options: ["Có (chuẩn studio)", "Không"]
+        default: "Có (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [formulas, economy]
+        follow_up:
+          - field: gameplay.offline_cap_hours
+            when: "Có (chuẩn studio)"
+            q: "Offline tích tối đa bao nhiêu giờ?"
+            why: "Trần ngắn kéo người chơi mở game nhiều lần; trần dài thân thiện với người chơi bận."
+            options: ["Theo bộ tham chiếu", "2 giờ, nâng dần tới 8", "8 giờ", "12 giờ"]
+            default: "Theo bộ tham chiếu"
+            depth: deep
+            used_by: [formulas, economy]
+          - field: gameplay.offline_bonus
+            when: "Có (chuẩn studio)"
+            q: "Nhận thưởng offline có nhân thêm?"
+            why: "Chỗ đặt quảng cáo thưởng tự nhiên nhất của thể loại."
+            options: ["Xem quảng cáo nhân ×2", "Nhân ×2 bằng tiền cứng", "Không nhân"]
+            default: "Xem quảng cáo nhân ×2"
+            depth: deep
+            used_by: [economy, monetization]
+      - field: gameplay.fever
+        group: offline
+        q: "Có Fever (chế độ bùng nổ tạm thời)?"
+        why: "Studio đã bỏ Fever; bật lại thì phải thêm công thức và chỗ hiển thị."
+        options: ["Không (chuẩn studio)", "Có"]
+        default: "Không (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [core-loop, formulas]
+        follow_up:
+          - field: gameplay.fever_trigger
+            when: "Có"
+            q: "Fever kích hoạt bằng gì?"
+            options: ["Đầy thanh sau N lần hạ quái", "Chạm nút, hồi chiêu", "Xem quảng cáo"]
+            default: "Đầy thanh sau N lần hạ quái"
+            used_by: [core-loop, formulas]
+
+      # --- nhóm: kiếm tiền ở phase 1
+      - field: monetization.phase1_live
+        group: money_phase1
+        q: "Phase 1 có bật quảng cáo và IAP thật?"
+        why: "Chuẩn studio: chỉ để chỗ móc qua RewardRouter.Grant, tắt bằng cờ, để đo giữ chân sạch."
+        options: ["Chỉ chỗ móc (chuẩn studio)", "Bật quảng cáo thưởng thật", "Bật cả quảng cáo và IAP"]
+        default: "Chỉ chỗ móc (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [monetization, harness-handoff]
+      - field: monetization.currencies
+        group: money_phase1
+        q: "Bộ ba tiền tệ (mềm, cứng, Rebirth)?"
+        why: "Ba loại là khung phổ biến của thể loại; thêm loại thứ tư làm kinh tế khó cân."
+        options: ["Ba loại như chuẩn studio, đặt tên theo truyện", "Thêm tiền sự kiện", "Gộp tiền Rebirth vào tiền cứng"]
+        default: "Ba loại như chuẩn studio, đặt tên theo truyện"
+        studio: true
+        depth: core
+        used_by: [economy, world-story]
+
+      # --- nhóm: art và âm thanh
+      - field: production.art_style
+        group: art
+        q: "Phong cách art?"
+        why: "Cố định prompt sinh art cho harness và danh sách asset."
+        options: ["3D bóng, khối bo tròn, màu kẹo (chuẩn studio)", "2D phẳng", "3D low-poly", free]
+        default: "3D bóng, khối bo tròn, màu kẹo (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [art-audio-brief]
+        follow_up:
+          - field: production.art_palette
+            when: "*"
+            q: "Bảng màu chủ đạo?"
+            why: "Màu kẹo vẫn cần một tông nền để phân biệt với game khác của studio."
+            options: ["Pastel ấm (hồng, cam, kem)", "Pastel lạnh (tím, xanh bạc hà)", "Tươi bão hoà", "Theo bối cảnh truyện"]
+            default: "Theo bối cảnh truyện"
+            depth: deep
+            used_by: [art-audio-brief]
+          - field: production.art_proportion
+            when: "*"
+            q: "Tỷ lệ nhân vật?"
+            options: ["Chibi đầu to (2–2,5 đầu)", "Tỷ lệ hoạt hình thường", "Linh vật tròn không tay chân"]
+            default: "Chibi đầu to (2–2,5 đầu)"
+            depth: deep
+            used_by: [art-audio-brief, world-story]
+          - field: production.camera
+            when: "*"
+            q: "Góc camera trận đấu?"
+            why: "Ảnh hưởng tới cách đặt trạm bắn, đường đi của quái và chỗ nổ số."
+            options: ["Nhìn chéo từ trên xuống, cố định", "Nhìn ngang 2.5D", "Từ trên xuống thẳng"]
+            default: "Nhìn chéo từ trên xuống, cố định"
+            depth: deep
+            used_by: [core-loop, art-audio-brief]
+      - field: production.audio_style
+        group: art
+        q: "Âm nhạc và tiếng động?"
+        why: "Harness tự làm âm thanh, cần hướng cụ thể."
+        options: ["Nhạc vui nhộn nhẹ, SFX bụp giòn", "Chiptune", "Dàn nhạc phiêu lưu", free]
+        default: "Nhạc vui nhộn nhẹ, SFX bụp giòn"
+        depth: deep
+        used_by: [art-audio-brief]
+      - field: production.splash
+        group: art
+        q: "Màn splash?"
+        options: ["Logo thật của studio (chuẩn studio)", "Logo game", "Không splash"]
+        default: "Logo thật của studio (chuẩn studio)"
+        studio: true
+        depth: deep
+        used_by: [art-audio-brief, harness-handoff]
+
+      # --- nhóm: đội làm và phạm vi MVP
+      - field: production.team
+        group: team
+        q: "Ai làm code, art, âm thanh?"
+        why: "Quyết định độ chi tiết của prompt harness và của art brief."
+        options: ["Harness agent studio làm hết (chuẩn studio)", "Harness làm code, người làm art", "Người làm hết, harness hỗ trợ"]
+        default: "Harness agent studio làm hết (chuẩn studio)"
+        studio: true
+        depth: core
+        used_by: [art-audio-brief, harness-handoff]
+      - field: production.phase1_scope
+        group: team
+        q: "Phase 1 (MVP) gồm những hệ nào? (chọn nhiều)"
+        why: "Chuẩn studio: auto-combat, nâng cấp, rút/gộp/trang bị, boss, Rebirth. Thêm hệ thì thêm prompt phase."
+        options: ["Auto-combat", "Nâng cấp", "Rút, gộp, trang bị", "Boss", "Rebirth", "Offline", "Nhiệm vụ ngày", "Chế độ phụ", "Nhân vật/pet"]
+        multi: true
+        default: ["Auto-combat", "Nâng cấp", "Rút, gộp, trang bị", "Boss", "Rebirth", "Offline"]
+        studio: true
+        depth: core
+        used_by: [harness-handoff]
+      - field: production.phase1_out
+        group: team
+        q: "Điều gì chắc chắn KHÔNG làm ở phase 1?"
+        why: "Ghi thành mục 'không làm' trong brief để harness không tự mở rộng."
+        options: ["PvP, guild, chat", "Cloud save", "Sự kiện LiveOps", free]
+        multi: true
+        default: ["PvP, guild, chat", "Sự kiện LiveOps"]
+        depth: deep
+        used_by: [interview, harness-handoff]
+
+  # ------------------------------------------------------------------
+  - id: fantasy
+    title: "Vòng 1 · Fantasy và cảm xúc"
+    questions:
+      - field: fantasy.player_role
+        group: who
+        q: "Người chơi là ai trong game, trong một câu?"
+        why: "Câu fantasy đứng đầu brief; mọi tên gọi trong glossary bám vào nó."
+        options: free
+        default: ask
+        depth: core
+        used_by: [world-story, core-loop]
+      - field: fantasy.target_player
+        group: who
+        q: "Người chơi mục tiêu?"
+        why: "Đổi độ khó FTUE, lượng chữ, mức áp lực kiếm tiền."
+        options: ["Casual 18–35, chơi lúc rảnh", "Midcore thích tối ưu số", "Gia đình, trẻ lớn"]
+        default: "Casual 18–35, chơi lúc rảnh"
+        depth: core
+        used_by: [player-journey, monetization, world-story]
+      - field: fantasy.core_feeling
+        group: feel
+        q: "Cảm giác chính khi chơi?"
+        why: "Cảm giác chính quyết định đại lượng sức mạnh hiển thị và chỗ đầu tư hiệu ứng."
+        options: ["Sướng tay khi số nổ to", "Thư giãn ngắm", "Sưu tập", "Chiến thuật nhẹ"]
+        default: "Sướng tay khi số nổ to"
+        depth: core
+        used_by: [core-loop, arsenal]
+      - field: fantasy.peak_moment
+        group: feel
+        q: "Khoảnh khắc 'đã' nhất anh muốn người chơi có?"
+        why: "Thành mục tiêu thiết kế cho hiệu ứng, âm thanh và nhịp phần thưởng."
+        options: ["Gộp ra vũ khí bậc mới, sân đổi màu", "Hạ boss trong một loạt bắn", "Rebirth xong thấy mình mạnh gấp bội", "Quay lại nhận đống tiền offline"]
+        default: "Gộp ra vũ khí bậc mới, sân đổi màu"
+        multi: true
+        depth: deep
+        used_by: [core-loop, arsenal, art-audio-brief]
+      - field: fantasy.tone
+        group: tone
+        q: "Giọng điệu?"
+        options: ["Dễ thương hài hước", "Phiêu lưu ấm áp", "Sử thi nghiêm túc"]
+        default: "Dễ thương hài hước"
+        depth: core
+        used_by: [world-story, art-audio-brief]
+        follow_up:
+          - field: fantasy.humor
+            when: "Dễ thương hài hước"
+            q: "Kiểu hài?"
+            options: ["Chơi chữ, tên vũ khí ngộ nghĩnh", "Hài tình huống, nhân vật vụng", "Châm biếm nhẹ"]
+            default: "Chơi chữ, tên vũ khí ngộ nghĩnh"
+            depth: deep
+            used_by: [world-story, arsenal]
+      - field: fantasy.references
+        group: tone
+        q: "Hai hoặc ba game có cảm giác gần với ý anh?"
+        why: "Chỉ để lấy cảm giác; tên, art và asset của các game này không được dùng."
+        options: free
+        multi: true
+        default: ask
+        depth: core
+        used_by: [interview, core-loop]
+        follow_up:
+          - field: fantasy.references_take
+            when: "*"
+            q: "Với mỗi game đó, lấy gì và tránh gì?"
+            why: "Ghi thành bảng 'lấy / tránh' trong brief."
+            options: free
+            default: ask
+            depth: deep
+            used_by: [interview, core-loop]
+      - field: fantasy.day1_quote
+        group: promise
+        q: "Câu người chơi kể với bạn sau ngày đầu?"
+        why: "Thước đo FTUE: nếu D1 không tạo được câu này thì skill player-journey phải sửa."
+        options: free
+        default: ask
+        depth: core
+        used_by: [interview, player-journey]
+      - field: fantasy.anti_goals
+        group: promise
+        q: "Cảm giác nào tuyệt đối không muốn người chơi có?"
+        why: "Thành ngưỡng cảnh báo cho simulator và player-journey."
+        options: ["Kẹt không biết làm gì", "Bị ép trả tiền", "Màn hình rối", "Chán vì lặp"]
+        multi: true
+        default: ["Kẹt không biết làm gì", "Bị ép trả tiền"]
+        depth: deep
+        used_by: [player-journey, simulator, monetization]
+
+  # ------------------------------------------------------------------
+  - id: gameplay
+    title: "Vòng 2 · Gameplay và nhịp phiên"
+    questions:
+      - field: gameplay.combat
+        group: combat
+        q: "Combat kiểu gì?"
+        options: ["Bắn tự động từ trạm cố định", "Đội hình đánh theo làn", "Dây chuyền không combat"]
+        default: "Bắn tự động từ trạm cố định"
+        depth: core
+        used_by: [core-loop, arsenal, simulator]
+      - field: gameplay.enemy_flow
+        group: combat
+        q: "Kẻ địch tới thế nào?"
+        why: "Kiểu tới quyết định công thức HP theo wave (bảng WaveInfo)."
+        options: ["Tiến theo wave về căn cứ", "Chạy theo đường cố định", "Đứng yên, mình tiến lên"]
+        default: "Tiến theo wave về căn cứ"
+        depth: core
+        used_by: [core-loop, progression, simulator]
+      - field: gameplay.lose_condition
+        group: combat
+        q: "Thua một level khi nào?"
+        why: "Quyết định cách simulator tính thắng/thua: chạm căn cứ, đồng hồ, hay máu căn cứ."
+        options: ["Địch chạm căn cứ", "Hết giờ", "Căn cứ hết máu"]
+        default: "Địch chạm căn cứ"
+        depth: deep
+        used_by: [formulas, simulator]
+      - field: gameplay.touch
+        group: touch
+        q: "Người chơi chạm vào đâu khi đang chơi?"
+        options: ["Chỉ nâng cấp và gộp", "Có skill chủ động", "Kéo gộp trên sân"]
+        default: "Chỉ nâng cấp và gộp"
+        depth: core
+        used_by: [core-loop, arsenal]
+      - field: gameplay.upgrade_buttons
+        group: touch
+        q: "Nút nâng cấp chính?"
+        why: "Khung phổ biến là ba nút: Sức mạnh, Tốc bắn, Thu nhập. Đổi số nút là đổi công thức."
+        options: ["Ba nút, đổi tên theo truyện", "Thêm nút thứ tư (máu căn cứ)", "Hai nút"]
+        default: "Ba nút, đổi tên theo truyện"
+        depth: deep
+        used_by: [formulas, core-loop]
+      - field: gameplay.session_minutes
+        group: session
+        q: "Phiên chơi tiêu biểu?"
+        options: ["10–15 phút", "2–5 phút", "30 phút trở lên"]
+        default: "10–15 phút"
+        depth: core
+        used_by: [simulator]
+      - field: gameplay.sessions_per_day
+        group: session
+        q: "Người chơi điển hình mở game mấy lần một ngày?"
+        why: "Đi thẳng vào profiles.yaml của simulator (f2p_active, f2p_mid)."
+        options: ["3–4 lần", "1–2 lần", "5 lần trở lên"]
+        default: "3–4 lần"
+        depth: deep
+        used_by: [simulator, liveops]
+      - field: gameplay.side_modes_phase1
+        group: session
+        q: "Chế độ phụ nào ở phase 1?"
+        options: ["Challenge", "Khai thác", "Boss rush", "Đấu trường", "Chưa cần"]
+        multi: true
+        default: ["Challenge"]
+        depth: core
+        used_by: [progression]
+
+  # ------------------------------------------------------------------
+  - id: progression
+    title: "Vòng 3 · Chiều sâu tiến trình"
+    questions:
+      - field: progression.power_source
+        group: power
+        q: "Nguồn sức mạnh chính?"
+        options: ["Vũ khí gộp", "Nhân vật sưu tập", "Cả hai"]
+        default: "Vũ khí gộp"
+        depth: core
+        used_by: [hero-system, arsenal]
+      - field: progression.weapon_acquire
+        group: power
+        q: "Vũ khí có được bằng cách nào?"
+        options: ["Rút rồi gộp", "Chế tạo từ bản vẽ", "Rơi từ boss"]
+        default: "Rút rồi gộp"
+        depth: core
+        used_by: [arsenal]
+      - field: progression.grade_count
+        group: power
+        q: "Bao nhiêu bậc vũ khí?"
+        why: "Số bậc quyết định độ dài đường gộp; khác bộ tham chiếu thì đường cong gộp phải co giãn lại."
+        options: ["Theo bộ tham chiếu", "13 bậc", "10 bậc", "7 bậc"]
+        default: "Theo bộ tham chiếu"
+        depth: deep
+        used_by: [arsenal, formulas]
+      - field: progression.weapon_identity
+        group: power
+        q: "Vũ khí khác nhau ở điểm nào ngoài số?"
+        why: "Quyết định bảng Skill và Effect có bao nhiêu dòng."
+        options: ["Loại đạn và một hiệu ứng mỗi dòng vũ khí", "Chỉ khác số và hình", "Mỗi bậc một hiệu ứng mới"]
+        default: "Loại đạn và một hiệu ứng mỗi dòng vũ khí"
+        depth: deep
+        used_by: [arsenal]
+      - field: progression.rebirth_unlock
+        group: rebirth
+        q: "Rebirth mở lúc nào (giờ chơi)?"
+        options: ["15–30 phút", "1 giờ", "Ngày 2"]
+        default: "15–30 phút"
+        depth: core
+        used_by: [progression, simulator]
+      - field: progression.rebirth_keep
+        group: rebirth
+        q: "Rebirth giữ lại gì?"
+        why: "Thường giữ vũ khí và tiền cứng, mất nâng cấp và vị trí."
+        options: ["Giữ vũ khí, tiền cứng", "Giữ cả một phần nâng cấp", "Mất cả vũ khí"]
+        default: "Giữ vũ khí, tiền cứng"
+        depth: deep
+        used_by: [progression, formulas]
+      - field: progression.chapters_at_launch
+        group: length
+        q: "Bao nhiêu chương ở bản ra mắt?"
+        options: [10, 5, 20]
+        default: 10
+        depth: core
+        used_by: [world-story, progression]
+      - field: progression.time_gate
+        group: length
+        q: "Tường thời gian (phải chờ) có không?"
+        options: ["Có từ ngày 3–5", "Không"]
+        default: "Có từ ngày 3–5"
+        depth: core
+        used_by: [progression, player-journey]
+      - field: progression.d30_goal
+        group: length
+        q: "Người chơi chăm sau 30 ngày nên ở đâu?"
+        why: "Thành mốc mục tiêu (targets) của simulator."
+        options: ["Khoảng chương 6–8, chưa hết nội dung", "Hết nội dung, chờ cập nhật", "Chương 3–4"]
+        default: "Khoảng chương 6–8, chưa hết nội dung"
+        depth: deep
+        used_by: [simulator, progression]
+
+  # ------------------------------------------------------------------
+  - id: monetization
+    title: "Vòng 4 · Kiếm tiền (thiết kế cho bản đầy đủ)"
+    questions:
+      - field: monetization.revenue_mix
+        group: mix
+        q: "Nguồn doanh thu chính?"
+        options: ["Lai", "Quảng cáo thưởng", "IAP"]
+        default: "Lai"
+        depth: core
+        used_by: [economy, monetization]
+      - field: monetization.pressure
+        group: mix
+        q: "Mức áp lực kiếm tiền?"
+        options: ["Vừa", "Nhẹ (không trả vẫn tới cuối)", "Mạnh"]
+        default: "Vừa"
+        depth: core
+        used_by: [monetization, player-journey]
+      - field: monetization.ad_placements
+        group: ads
+        q: "Quảng cáo thưởng đặt ở đâu? (chọn nhiều)"
+        options: ["Nhân thưởng offline", "Rút vũ khí miễn phí", "Hồi sinh khi thua boss", "Tăng tốc tạm thời", "Hộp quà rơi trên sân"]
+        multi: true
+        default: ["Nhân thưởng offline", "Rút vũ khí miễn phí", "Hồi sinh khi thua boss"]
+        depth: deep
+        used_by: [economy, monetization]
+      - field: monetization.interstitial_start
+        group: ads
+        q: "Interstitial bắt đầu khi nào?"
+        options: ["Sau khi 3–4 hệ đã mở", "Không có", "Từ đầu"]
+        default: "Sau khi 3–4 hệ đã mở"
+        depth: core
+        used_by: [economy, player-journey]
+      - field: monetization.remove_ads
+        group: ads
+        q: "Có gói bỏ quảng cáo?"
+        options: ["Có, bỏ interstitial, giữ quảng cáo thưởng tự chọn", "Bỏ cả quảng cáo thưởng (thưởng tự nhận)", "Không"]
+        default: "Có, bỏ interstitial, giữ quảng cáo thưởng tự chọn"
+        depth: deep
+        used_by: [monetization]
+      - field: monetization.first_purchase
+        group: iap
+        q: "Gói nạp lần đầu?"
+        why: "Thành mốc 'nạp lần đầu' trong player-journey."
+        options: ["Gói 0,99 USD giá trị cao, mở sau Rebirth đầu", "Gói 4,99 USD", "Không có gói riêng"]
+        default: "Gói 0,99 USD giá trị cao, mở sau Rebirth đầu"
+        depth: deep
+        used_by: [monetization, player-journey]
+      - field: monetization.pass_vip
+        group: iap
+        q: "Có battle pass và VIP không?"
+        options: ["Cả hai, để chỗ móc", "Pass", "VIP", "Chưa"]
+        default: "Cả hai, để chỗ móc"
+        depth: core
+        used_by: [monetization, liveops]
+      - field: monetization.subscription
+        group: iap
+        q: "Có gói tháng (thẻ tháng, thu nhập ngày)?"
+        options: ["Có, thẻ tháng tiền cứng mỗi ngày", "Không"]
+        default: "Có, thẻ tháng tiền cứng mỗi ngày"
+        depth: deep
+        used_by: [monetization, economy]
+
+  # ------------------------------------------------------------------
+  - id: story
+    title: "Vòng 5 · Cốt truyện và nhân vật"
+    questions:
+      - field: story.hero
+        group: hero
+        q: "Nhân vật chính là loài gì, nghề gì?"
+        options: free
+        default: ask
+        depth: core
+        used_by: [world-story]
+      - field: story.hero_personality
+        group: hero
+        q: "Tính cách nhân vật chính?"
+        options: ["Tự tin hơi lố, hay khoe", "Hiền lành, dũng cảm bất đắc dĩ", "Lạnh lùng, nói ít", free]
+        default: ask
+        depth: deep
+        used_by: [world-story]
+      - field: story.hero_want
+        group: hero
+        q: "Nhân vật chính muốn gì (động lực)?"
+        why: "Động lực cho mỗi chương và cho lý do Rebirth."
+        options: free
+        default: ask
+        depth: deep
+        used_by: [world-story]
+      - field: story.setting
+        group: world
+        q: "Bối cảnh nơi diễn ra trận đấu?"
+        why: "Mỗi chương một vùng; quyết định danh sách nền và màu chương."
+        options: free
+        default: ask
+        depth: core
+        used_by: [world-story, art-audio-brief]
+      - field: story.enemy
+        group: world
+        q: "Kẻ thù là gì?"
+        options: ["Quái vật", "Máy móc", "Thiên tai", "Một phe có trí khôn"]
+        default: ask
+        depth: core
+        used_by: [world-story, progression]
+      - field: story.enemy_motive
+        group: world
+        q: "Vì sao kẻ thù tấn công?"
+        options: ["Có kẻ cầm đầu, lộ dần qua các chương", "Thiên nhiên mất cân bằng", "Hiểu lầm, cuối cùng hoà giải"]
+        default: "Có kẻ cầm đầu, lộ dần qua các chương"
+        depth: deep
+        used_by: [world-story]
+      - field: story.companions_gameplay
+        group: cast
+        q: "Đồng đội có vai trò gameplay không?"
+        options: ["Có, là pet hoặc trợ thủ", "Chỉ kể chuyện"]
+        default: "Có, là pet hoặc trợ thủ"
+        depth: core
+        used_by: [world-story, hero-system]
+      - field: story.cast_size
+        group: cast
+        q: "Bao nhiêu nhân vật có tên ở bản ra mắt?"
+        options: ["4–6", "2–3", "8 trở lên"]
+        default: "4–6"
+        depth: deep
+        used_by: [world-story, art-audio-brief]
+      - field: story.amount
+        group: telling
+        q: "Truyện kể nhiều hay ít?"
+        options: ["Cắt cảnh ngắn mỗi chương", "Chỉ bối cảnh", "Lời thoại nhiều"]
+        default: "Cắt cảnh ngắn mỗi chương"
+        depth: core
+        used_by: [world-story, player-journey]
+      - field: story.rebirth_fiction
+        group: telling
+        q: "Rebirth được giải thích thế nào trong truyện?"
+        options: ["Để skill đề xuất", free]
+        default: "Để skill đề xuất"
+        depth: core
+        used_by: [world-story, progression]
+      - field: story.ending
+        group: telling
+        q: "Chương 10 kết thế nào?"
+        options: ["Thắng nhưng hé mối đe doạ lớn hơn (mở mùa 2)", "Kết trọn", "Để skill đề xuất"]
+        default: "Thắng nhưng hé mối đe doạ lớn hơn (mở mùa 2)"
+        depth: deep
+        used_by: [world-story, liveops]
+
+  # ------------------------------------------------------------------
+  - id: production
+    title: "Vòng 6 · Thị trường và vận hành"
+    questions:
+      - field: production.markets
+        group: market
+        q: "Thị trường ra mắt?"
+        options: ["Toàn cầu", "Đông Nam Á trước", "Mỹ và châu Âu trước"]
+        default: ask
+        depth: core
+        used_by: [monetization, analytics]
+      - field: production.languages
+        group: market
+        q: "Ngôn ngữ trong game lúc ra mắt? (chọn nhiều)"
+        why: "Ngôn ngữ dài (tiếng Đức, Việt) cần ô chữ rộng hơn trong UI."
+        options: ["Tiếng Anh", "Tiếng Việt", "Tiếng Indonesia", "Tiếng Thái", "Tiếng Bồ Đào Nha"]
+        multi: true
+        default: ["Tiếng Anh"]
+        depth: core
+        used_by: [art-audio-brief, harness-handoff]
+      - field: production.timeline
+        group: ops
+        q: "Mốc thời gian mong muốn?"
+        options: ["Bản thử nội bộ 4–6 tuần, soft launch 3 tháng", "Soft launch trong 6 tuần", free]
+        default: "Bản thử nội bộ 4–6 tuần, soft launch 3 tháng"
+        depth: deep
+        used_by: [harness-handoff, liveops]
+      - field: production.analytics_sdk
+        group: ops
+        q: "Công cụ analytics?"
+        options: ["Firebase Analytics", "GameAnalytics", "AppsFlyer kèm Firebase", free]
+        default: "Firebase Analytics"
+        depth: deep
+        used_by: [analytics, harness-handoff]
+      - field: production.save
+        group: ops
+        q: "Lưu tiến trình?"
+        options: ["Lưu trên máy, cloud save để sau", "Cloud save ngay phase 1"]
+        default: "Lưu trên máy, cloud save để sau"
+        depth: deep
+        used_by: [harness-handoff]

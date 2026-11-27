@@ -1,0 +1,38 @@
+---
+name: simulator
+description: Dựng và chạy simulator tiến trình 30 ngày cho game Idle RPG với nhiều hồ sơ người chơi (không trả tiền, trả ít, VIP), đo thời gian tới mốc, điểm kẹt, lợi Rebirth, so mục tiêu ±20%. Dùng ở bước 10 hoặc sau mọi lần đổi bảng số.
+---
+
+# 10 · simulator: kiểm chứng con số
+
+`$ROOT` = hai cấp trên thư mục file này. `$D` = thư mục thiết kế hiện tại. `$REF` = bộ tham chiếu (`python3 $ROOT/scripts/ref.py path`; trống = không dùng; xem `rules.md` §1). Đây là **điểm duyệt**.
+
+## Đọc trước
+
+- `$ROOT/references/rules.md`, `$ROOT/references/handbook.md` (mục tiêu nhịp, chính sách simulator, ngưỡng cảnh báo).
+- `$ROOT/scripts/sim_core.py` (lõi, đọc docstring), `$ROOT/scripts/default_model.py` (model mặc định, đọc docstring: giao kèo với `rules_ref.py`), `$ROOT/templates/sim/*.yaml`.
+- `$D/data/*.csv`, `$D/06_formulas/rules_ref.py`, `$D/01_vision/answers.yaml`, `$D/01_vision/brief.md`.
+- Bộ tham chiếu (nếu có): ghi chú `python3 $ROOT/scripts/ref.py note simulator` và các file ghi chú đó chỉ tới.
+
+## Các bước
+
+1. **Dựng** `$D/sim/`:
+   - Lần đầu: chép `default_model.py` thành `$D/sim/model.py`, `templates/sim/profiles.yaml` và `sim_config.yaml` vào `$D/sim/`.
+   - Chỉnh `profiles.yaml` theo `answers.yaml`: `gameplay.session_minutes` và `gameplay.sessions_per_day` cho hồ sơ f2p_active/f2p_mid; `progression.rebirth_unlock` và `progression.d30_goal` cho `targets` trong `sim_config.yaml` (phút chơi tích cực, lấy thêm từ `brief.md`).
+   - `sim_config.yaml`: thay các hằng của game (đường cong nâng cấp, tốc bắn, giá rút, điểm danh...) bằng giá trị trong `Define.csv` / `formulas.md`, ghi nguồn bên cạnh. Có bộ tham chiếu thì `model.sim_config` của bộ là giá trị nền.
+   - Mở `model.py`, kiểm từng chỗ `[I]` và `PROPOSED`: thay bằng công thức của game từ `06_formulas/rules_ref.py`; chỗ nào vẫn xấp xỉ thì ghi D-entry. Game có cơ chế model chưa có (skill chủ động, pet, cây bonus...) thì thêm vào model, hàm nào cũng gọi `rules_ref.py` của game chứ không viết lại công thức.
+2. **Sim chiến đấu** (khi có vũ khí/hiệu ứng mới hoặc đổi tốc bắn): viết `$D/sim/combat_sim.py` (mô phỏng 2D theo khung hình: đạn trượt, quái lọt, thời gian hạ boss; bộ tham chiếu có thể kèm mẫu). Kết quả: hệ số "DPS thực / DPS lý thuyết" cho từng loại đạn, dùng làm `window_scale` hoặc hệ số trong model.
+3. **Chạy** sim tiến trình ở gốc repo game: `python3 $ROOT/scripts/sim_core.py --model $D/sim/model.py --profiles $D/sim/profiles.yaml --config $D/sim/sim_config.yaml --days 30 --out $D/sim/out`. Kết quả: `milestones.csv`, `stuck_points.csv`, `timeline_*.csv`, `log_*.csv`, `summary.json`.
+4. **Đo thêm** bằng script ngắn trên `timeline_*.csv` / `log_*.csv`: lợi Rebirth lần 1 (sức mạnh sau/trước, ngưỡng ≥ ×5), tỉ trọng nguồn sức mạnh (> 60% sau ngày 3 là cảnh báo), tiền cứng miễn phí/ngày, khoảng hụt tường mỗi stage (×1,5–×3).
+5. **Biểu đồ** PNG (matplotlib nếu có): vị trí cao nhất theo phút chơi cho các hồ sơ; thời gian giữa hai lần mua theo giờ chơi; tiền cứng tích luỹ.
+6. **Báo cáo** `$D/sim/sim_report.md`: bảng mốc × hồ sơ (thực tế, mục tiêu, lệch %), các điểm kẹt (vị trí, hồ sơ, nguyên nhân dự đoán: bảng nào/công thức nào), các chỗ model còn xấp xỉ, hồ sơ tràn số (`overflow_profiles`), kết luận qua/không qua cổng.
+7. **Không qua cổng** (lệch > ±20% hoặc lợi Rebirth < ×5): chỉ ra bảng/hằng gây lệch và bước cần chạy lại (06, 07, 08 hoặc 09). Không tự sửa số có nguồn trong bộ tham chiếu; số PROPOSED được phép đề xuất giá trị mới, ghi D-entry.
+8. `python3 $ROOT/scripts/studio_state.py done simulator`; người dùng duyệt báo cáo → `approve simulator`.
+
+## Đầu ra
+
+`$D/sim/model.py`, `combat_sim.py` (nếu cần), `profiles.yaml`, `sim_config.yaml`, `out/*`, `sim_report.md`.
+
+## Cổng
+
+`summary.json` `gate.pass = true` cho hồ sơ kiểm mục tiêu; lợi Rebirth lần 1 ≥ ×5; người dùng duyệt.

@@ -1,0 +1,29 @@
+# Thuật ngữ gốc (cột trái, chỉ dùng trong _source) -> tên trong game này (cột phải).
+# Có bộ tham chiếu: skill 02 chép `glossary_seed` của bộ vào đây (ref.py get glossary_seed).
+# Không có: cột trái là tên khái niệm chung dưới đây. Skill 02 điền tên; skill 15 kiểm mọi file chỉ dùng cột phải.
+terms:
+  enemy: ""              # kẻ địch thường (có thể nhiều cỡ)
+  stage_boss: ""
+  base: ""               # thứ người chơi bảo vệ
+  shooter_unit: ""       # đơn vị bắn / ô trụ
+  soft_currency: ""
+  hard_currency: ""
+  rebirth_currency: ""
+  rebirth: ""
+  upgrade_power: ""
+  upgrade_speed: ""
+  upgrade_income: ""
+  rebirth_unit_count: ""
+  rebirth_damage: ""
+  rebirth_income: ""
+  weapon: ""
+  bullet_types: ""
+  grades: ""
+  skin: ""
+  statue: ""
+  pet: ""
+  side_mode_challenge: ""
+  unlock_gate: "Unlock gate"
+  daily_check: ""
+# Tên riêng của game tham chiếu tuyệt đối không dùng (originality_scan đọc thêm danh sách này):
+banned_extra: []
