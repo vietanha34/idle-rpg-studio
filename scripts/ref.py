@@ -115,6 +115,7 @@ def main():
             return
         print(f"{m.get('name', '?')}  ({root})")
         print(m.get("description", ""))
+        print("genre:", m.get("genre", "defense_shooter (mặc định)"))
         notes = ref_get(m, "notes_dir")
         if notes:
             print("skill_notes:", ", ".join(sorted(f[:-3] for f in os.listdir(notes) if f.endswith(".md"))))

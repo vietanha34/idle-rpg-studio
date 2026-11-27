@@ -20,6 +20,7 @@ Khi có `$REF`:
    - **Giữ khung**: giữ cấu trúc công thức và bảng; được chỉnh số, mỗi số chỉnh có D-entry.
    - **Chỉ tham khảo**: lấy ý tưởng; mọi số là của game, ghi PROPOSED kèm lý do.
 5. Chỉ lấy từ bộ những phần có trong `reference.borrow`.
+6. `genre` của bộ (một id hoặc danh sách id; thiếu = `defense_shooter`) không chứa `gameplay.genre` của game: công thức và bảng số của bộ chỉ dùng như "Chỉ tham khảo", dù `strictness` là gì; simulator dùng model của kiểu game, không dùng `model.rules_ref` của bộ. Nêu điều này khi phỏng vấn.
 
 Không có `$REF`: thiết kế từ nguyên tắc trong `$ROOT/references/handbook.md`; mọi số là PROPOSED có lý do, simulator (skill 10) là nơi kiểm chứng.
 

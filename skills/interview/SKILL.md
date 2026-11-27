@@ -20,6 +20,7 @@ Nếu `$D/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ hỏi l
    - `python3 $ROOT/scripts/ref.py show`. Đã có bộ: lựa chọn đầu là "Giữ bộ đang dùng: <name> (Đề xuất)".
    - Người dùng đưa đường dẫn (thư mục hoặc zip): chạy `python3 $ROOT/scripts/ref.py set <đường dẫn>` ở gốc repo game. Lỗi "Không thấy ref.yaml" thì báo và hỏi lại. Xong thì đọc `ref.yaml`, file `rules` và `ref.py note interview` của bộ.
    - Không dùng: `python3 $ROOT/scripts/ref.py none`; bỏ các câu con `reference.*`; ở các câu sau, bỏ lựa chọn "Theo bộ tham chiếu".
+   - So `genre` của bộ (dòng `genre:` trong `ref.py show`) với `gameplay.genre`. Khác nhau: nói rõ bộ chỉ dùng được như "Chỉ tham khảo" (`references/rules.md` §1.6), đề xuất đổi sang bộ cùng kiểu nếu người dùng có.
    - Hỏi tiếp `reference.strictness` và (chế độ sâu) `reference.borrow`.
 4. **Chọn độ sâu**: hỏi một câu "Hỏi sâu (Đề xuất, khoảng 75 câu, 15–20 lượt)" / "Hỏi nhanh (chỉ câu `depth: core`, khoảng 41 câu)". Câu `deep` bị bỏ ở chế độ nhanh vẫn ghi giá trị `default` vào answers.yaml và đánh dấu `_defaulted` trong `meta`.
 5. **Vòng 0 · Chuẩn studio, hỏi từng mục**: không gom thành một câu "Giữ chuẩn studio".

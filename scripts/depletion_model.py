@@ -6,7 +6,7 @@ Cùng giao kèo với sim_core.py (new_state, buy, attempt_level, offline, daily
 metrics, milestones). Mọi công thức là hàm nhỏ trong file này đọc tham số từ khối `depletion:` của
 sim_config (templates/sim/sim_config_depletion.yaml). Skill 06/10 thay tham số bằng số của game; muốn
 dùng công thức riêng thì đặt `rules_ref` trong sim_config: hàm cùng tên trong rules_ref.py (nếu có) được
-dùng thay hàm ở đây (node_hp, node_value, upgrade_cost, upgrade_value, worker_cost, rebirth_gain,
+dùng thay hàm ở đây; không đặt thì lấy `model.rules_ref` của bộ tham chiếu có `genre: resource_depletion` (node_hp, node_value, upgrade_cost, upgrade_value, worker_cost, rebirth_gain,
 rebirth_price, rebirth_value, tool_mult, chain_rate).
 
 Vị trí: n = zone · nodes_per_zone + node (zone, node từ 0). Tham số mặc định là giá trị khởi điểm PROPOSED.
@@ -30,6 +30,13 @@ def _override(cfg, name):
         p = cfg.get("rules_ref")
         if p:
             p = os.path.join(cfg["_base"], p)
+        else:  # không có bản của game: dùng model.rules_ref của bộ tham chiếu nếu bộ cùng kiểu game
+            ref = cfg.get("_ref") or {}
+            rr = (ref.get("model") or {}).get("rules_ref")
+            g = ref.get("genre", "defense_shooter")
+            if rr and "resource_depletion" in (g if isinstance(g, list) else [g]):
+                p = os.path.join(ref["_root"], rr)
+        if p:
             if os.path.isfile(p):
                 spec = importlib.util.spec_from_file_location("rules_ref", p)
                 m = importlib.util.module_from_spec(spec)

@@ -86,6 +86,7 @@ Bộ tham chiếu là một thư mục hoặc file zip có `ref.yaml` ở gốc:
 kind: idle_reference_pack
 format: 1
 name: "Tên game mẫu"
+genre: defense_shooter          # kiểu game của bộ: id hoặc danh sách id trong references/genres.yaml
 rules: rules.md                 # quy tắc riêng: thứ tự nguồn, cách ghi nguồn
 notes_dir: skill_notes          # skill_notes/<skill>.md: chỉ dẫn cụ thể cho từng skill
 glossary_seed: glossary.yaml    # thuật ngữ gốc cần đổi tên
@@ -133,6 +134,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.5.1**: `ref.yaml` có `genre` (một kiểu hoặc danh sách); bộ khác kiểu game chỉ dùng để tham khảo; simulator cạn tài nguyên tự nạp `model.rules_ref` của bộ cùng kiểu.
 - **0.5.0**: thêm kiểu game `resource_depletion` (chặt, đào, hết khu sang khu mới) với model simulator riêng; câu phỏng vấn "Kiểu game" và các câu con; kiểu bắn phòng thủ giữ nguyên làm mặc định.
 - **0.4.0**: chạy song song bằng subagent (chế độ `parallel`, `max`, có cảnh báo chi phí khi bắt đầu); `pipeline.yaml` có `after`; `studio_state.py ready`, `mode`, khoá file, nháp decisions theo bước; simulator chạy các hồ sơ song song.
 - **0.3.0**: tách dữ liệu tham chiếu khỏi plugin; skill đọc bộ tham chiếu qua `ref.yaml` (`scripts/ref.py`); phỏng vấn hỏi bộ tham chiếu ngay câu đầu.
