@@ -1,5 +1,7 @@
 # idle-rpg-studio
 
+English: README.en.md
+
 Plugin Claude Code gồm 18 skill để thiết kế trọn một game Idle RPG nguyên bản. Bộ skill đi qua mọi bước: phỏng vấn định hướng, cốt truyện, vũ khí và gacha, công thức, tiến trình, kinh tế, IAP, simulator cân bằng, hành trình người chơi, LiveOps, analytics, art brief, GDD hoàn chỉnh và gói bàn giao cho đội phát triển.
 
 Mọi bảng số lưu dạng CSV có kiểm schema, xuất ra Excel được, và mỗi dòng có cột nguồn để biết số đó từ đâu ra.
@@ -27,6 +29,8 @@ Mở Claude Code ở repo của game mới (hoặc một thư mục trống), r�
 /idle:studio status                # xem 17 bước (17 tuỳ chọn), bước nào lỗi thời
 /idle:studio rerun arsenal         # chạy lại một bước
 /idle:handoff                      # (tuỳ chọn) xuất gói bàn giao cho dev/harness khi cần
+/idle:ref ~/packs/my-ref.zip       # kiểm tra một bộ tham chiếu trước khi dùng
+/idle:diff                         # chạy lại simulator sau khi đổi số, so trước/sau
 ```
 
 Lần đầu chạy `all`, studio hỏi **chế độ chạy** (đổi lại bằng `/idle:studio mode`):
@@ -89,6 +93,7 @@ Câu đầu tiên của buổi phỏng vấn chọn kiểu game (`references/gen
 | --- | --- | --- |
 | `defense_shooter` (mặc định) | trạm bắn tự động, địch tiến theo wave, có thua | `scripts/default_model.py` |
 | `resource_depletion` | chặt cây, đào mỏ; hết tài nguyên khu này thì sang khu mới; không có thua, có chuỗi chế biến tuỳ chọn | `scripts/depletion_model.py` |
+| `hero_squad` | đội 5 anh hùng tự đánh qua stage; lên cấp bằng vàng và kinh nghiệm, triệu hồi, lên sao bằng bản trùng, rương AFK; không có Rebirth mặc định | `scripts/squad_model.py` |
 
 Mỗi kiểu có bảng đổi thuật ngữ (kẻ địch → nút tài nguyên, vũ khí → dụng cụ...) và ghi chú theo từng skill (`references/genres/<kiểu>.md`). Thêm kiểu mới = thêm một mục trong `genres.yaml`, một file ghi chú và (nếu cần) một model; kiểu cũ không đổi.
 
@@ -116,6 +121,12 @@ originality: {banned_terms: [...], banned_regex: [...], label_columns: [...]}
 
 Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, hoặc `/idle:studio ref <đường dẫn>`, hoặc biến môi trường `IDLE_REF`. Xem bộ đang dùng: `python3 scripts/ref.py show`.
 
+Kiểm tra bộ trước khi dùng: `/idle:ref <đường dẫn>` (hoặc `python3 scripts/ref.py check <đường dẫn> --sim`). Lệnh kiểm bản kê, mọi đường dẫn, kiểu game, giao kèo của `rules_ref.py` với simulator (và tự chạy self-check của file), cột của các bảng, rồi chạy thử simulator 1 ngày; cuối cùng báo bộ dùng được cho bước nào.
+
+### Không có bộ tham chiếu: bộ khởi đầu
+
+Kiểu `defense_shooter` có bộ khởi đầu trong `starter/defense_shooter/`: `rules_ref.py`, bảng vũ khí (13 bậc) và wave (60 stage) với số PROPOSED, không lấy từ game nào, đã chỉnh để qua cổng mốc mặc định của simulator. Skill 06 chép nó làm điểm bắt đầu; simulator tự dùng nó cho phần game chưa có (in dòng `[sim] ...`). Kiểu `resource_depletion` và `hero_squad` không cần bộ riêng vì model đã có công thức mặc định; số mặc định trong `templates/sim/sim_config_depletion.yaml` và `sim_config_squad.yaml` cũng đã chỉnh để qua cổng mốc của file đó. Xem `starter/README.md`.
+
 ## Phỏng vấn (skill 01)
 
 - Câu đầu hỏi bộ tham chiếu: có dùng không, đường dẫn, bám tới mức nào (giữ nguyên số / giữ khung / chỉ tham khảo), lấy phần nào.
@@ -124,7 +135,8 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 - Mỗi câu có lý do hỏi; câu con xuất hiện theo câu trả lời trước.
 - Engine (Unity, Godot, web Three.js/Phaser/PixiJS, hoặc không gắn engine để Claude gợi ý) và phong cách art (3D, 2D, pixel, kèm kiểu con; hoặc để Claude gợi ý) luôn được hỏi, kể cả ở Hỏi nhanh.
 - Hai chế độ: Hỏi sâu (khoảng 80 câu) và Hỏi nhanh (khoảng 45 câu lõi).
-- Sửa chuẩn studio trong `references/studio_defaults.yaml`, sửa câu hỏi trong `references/interview.yaml`.
+- Hỏi bằng ngôn ngữ người dùng đang viết: tiếng Việt (`references/interview.yaml`) hoặc tiếng Anh (`references/interview.en.yaml`).
+- Sửa chuẩn studio trong `references/studio_defaults.yaml`, sửa câu hỏi trong `references/interview.yaml` (và bản tiếng Anh; `python3 scripts/check_i18n.py` kiểm hai file cùng cấu trúc).
 
 ## Script (`scripts/`)
 
@@ -135,12 +147,23 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 | `export_xlsx.py` | CSV → `output/excel/*.xlsx` (dòng đề xuất chưa chốt tô vàng); `--all-in-one` ra `GameData.xlsx` |
 | `import_xlsx.py` | Excel đã sửa → CSV, in khác biệt trước khi `--write` |
 | `originality_scan.py` | quét tên, thương hiệu và key asset của game tham chiếu (theo `ref.yaml` và glossary) |
-| `ref.py` | trỏ, xem, đọc bộ tham chiếu |
+| `ref.py` | trỏ, xem, đọc bộ tham chiếu; `ref.py starter` in bộ khởi đầu; `ref.py check` kiểm một bộ (`ref_check.py`) |
+| `sim_html.py` | kết quả simulator → một trang HTML (chạy offline, sáng/tối, đọc được trên điện thoại) để xem hoặc đăng cho đội |
+| `sim_diff.py` | `snapshot` / `compare` / `run`: so kết quả simulator trước/sau một thay đổi, liệt kê bước cần chạy lại (lệnh `/idle:diff`) |
+| `check_i18n.py` | kiểm `interview.en.yaml` cùng cấu trúc với `interview.yaml` |
 | `sim_core.py` + `default_model.py` | simulator tiến trình 30 ngày, nhiều hồ sơ người chơi, mốc, điểm kẹt, cổng sai lệch ±20%; công thức của game cắm vào qua `rules_ref.py` |
+
+## Kiểm thử
+
+- Script: `python3 -m unittest discover tests` (hoặc `pytest tests`). Kiểm `studio_state` (init, done, duyệt, lỗi thời, bước tuỳ chọn, gộp nháp, migrate), `validate`/`export_xlsx`/`import_xlsx`/`originality_scan`, `ref.py check`, simulator cả hai kiểu game không có bộ tham chiếu (qua cổng mốc mặc định), chạy song song cho cùng kết quả với tuần tự.
+- Hành vi skill: `claude plugin eval .` chạy các ca trong `evals/` (cấu trúc thư mục thiết kế, bước bàn giao tuỳ chọn, simulator không có bộ tham chiếu, chặn chép game khác, kiểm bộ tham chiếu hỏng). Ca `ref-check` cần `--scaffold --allow-tools Bash` (và máy có sandbox cho shell, ví dụ bubblewrap trên Linux). Mỗi lần chạy tốn tiền API theo tài khoản của bạn; dùng `--case <tên> --runs 1` khi chỉ sửa một skill.
 
 ## Thư mục
 
 - `skills/<tên>/SKILL.md`: 18 skill.
+- `commands/`: lệnh `/idle:handoff`, `/idle:ref`, `/idle:diff`.
+- `starter/`: bộ khởi đầu theo kiểu game.
+- `tests/`, `evals/`: kiểm thử script và kiểm thử hành vi skill.
 - `references/`: quy tắc chung, thứ tự các bước (`pipeline.yaml`), bộ câu hỏi phỏng vấn, chuẩn studio, nguyên tắc thiết kế, khung GDD, mẫu prompt bàn giao.
 - `templates/`: schema các bảng, khung thư mục thiết kế, cấu hình simulator.
 
@@ -151,6 +174,15 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.7.0**:
+  - Bộ khởi đầu `starter/defense_shooter/` (rules_ref.py, bảng vũ khí và wave, số PROPOSED đã chỉnh): simulator chạy được khi chưa có bộ tham chiếu; số mặc định của kiểu cạn tài nguyên cũng đã chỉnh để qua cổng mốc.
+  - Kiểu game mới `hero_squad` (đội anh hùng, triệu hồi, lên sao, rương AFK) với model simulator riêng.
+  - `/idle:ref`: kiểm tra bộ tham chiếu (bản kê, đường dẫn, giao kèo rules_ref, cột bảng, chạy thử sim).
+  - `/idle:diff`: so simulator trước/sau một thay đổi; `sim_html.py`: trang kết quả simulator để chia sẻ.
+  - Excel xuất ra có bộ lọc, định dạng số, dropdown khoá ngoại, mục lục, `_Curves` (tên ô theo Define) và `_Rates` (tổng tỉ lệ gacha bằng công thức).
+  - Phỏng vấn và README có bản tiếng Anh.
+  - Khoá `.studio/.lock` có thời gian chờ (`IDLE_LOCK_TIMEOUT`, mặc định 120 s) và báo tiến trình đang giữ.
+  - Bộ test script (`tests/`) và ca kiểm thử hành vi skill (`evals/`).
 - **0.6.1**: bước 17 (gói bàn giao) thành tuỳ chọn: hỏi sau khi xong 16, xuất sau bằng `/idle:handoff`; `studio_state.py skip`.
 - **0.6.0**: tổ chức lại thư mục thiết kế: `output/` (GDD, Excel, bàn giao), `data/`, `steps/01–15`, `.studio/`; `README.md` trong thư mục thiết kế; lệnh `migrate` cho thư mục cũ.
 - **0.5.2**: luôn hỏi engine và phong cách art với danh sách lựa chọn (Unity, Godot, web, không gắn engine; 3D, 2D, pixel và kiểu con); Claude gợi ý khi người dùng chưa chốt; nền tảng thêm Web và PC.

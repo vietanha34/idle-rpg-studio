@@ -31,7 +31,7 @@ rounds:
         group: genre
         q: "Game thuộc kiểu nào?"
         why: "Kiểu game quyết định model simulator, cách gọi tên trong các bảng và các câu hỏi sau."
-        options: ["Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)", "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)"]
+        options: ["Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)", "Cạn tài nguyên (chặt cây, đào mỏ, hết khu này sang khu khác)", "Đội anh hùng (đội 5 anh hùng tự đánh qua stage, lên cấp, triệu hồi, lên sao)"]
         default: "Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)"
         depth: core
         used_by: [all]
@@ -66,6 +66,21 @@ rounds:
             default: "Người chơi bấm rời đi (có màn chuyển cảnh)"
             depth: deep
             used_by: [core-loop, progression, player-journey]
+          - field: gameplay.squad_roles
+            when: "Đội anh hùng (đội 5 anh hùng tự đánh qua stage, lên cấp, triệu hồi, lên sao)"
+            q: "Đội hình có vai trò và phe không?"
+            why: "Vai trò (đỡ đòn, sát thương, hồi máu) và phe (khắc chế, thưởng đủ phe) quyết định bảng anh hùng và chiều sâu đội hình."
+            options: ["Chỉ có vai trò", "Vai trò và phe (có khắc chế)", "Không, chỉ cộng sức mạnh"]
+            default: "Vai trò và phe (có khắc chế)"
+            depth: core
+            used_by: [hero-system, formulas, simulator]
+          - field: gameplay.hero_growth
+            when: "Đội anh hùng (đội 5 anh hùng tự đánh qua stage, lên cấp, triệu hồi, lên sao)"
+            q: "Anh hùng mạnh lên bằng gì là chính?"
+            options: ["Cấp + sao (gộp bản trùng)", "Cấp + trang bị", "Cấp + sao + trang bị"]
+            default: "Cấp + sao (gộp bản trùng)"
+            depth: core
+            used_by: [hero-system, arsenal, economy, monetization]
 
   # ------------------------------------------------------------------
   - id: reference

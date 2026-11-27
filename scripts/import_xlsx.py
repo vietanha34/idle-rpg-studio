@@ -4,7 +4,8 @@
   import_xlsx.py path/to/Arsenal.xlsx [--design D]          chỉ in khác biệt
   import_xlsx.py path/to/Arsenal.xlsx [--design D] --write  ghi đè CSV tương ứng
 
-Sheet nào trùng tên bảng trong schemas.yaml thì được đọc; sheet _README bị bỏ qua.
+Sheet nào trùng tên bảng trong schemas.yaml thì được đọc; sheet _README, _Curves, _Rates
+(không có trong schema) và dòng "Σ Tổng" bị bỏ qua.
 Sau khi ghi, chạy validate.py và `studio_state.py status` để thấy bước nào thành lỗi thời.
 """
 import argparse
@@ -18,6 +19,8 @@ from openpyxl import load_workbook
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from studio_state import resolve_design  # noqa: E402
+
+TOTAL_MARK = "Σ Tổng"   # trùng với export_xlsx.py: dòng công thức tổng, không nhập ngược
 
 
 def norm(v):
@@ -52,6 +55,7 @@ def main():
         if ws.title not in schemas:
             continue
         rows = [[norm(c) for c in r] for r in ws.iter_rows(values_only=True)]
+        rows = [r for r in rows if not (r and r[0].startswith(TOTAL_MARK))]   # dòng tổng =SUM chỉ để kiểm
         while rows and not any(rows[-1]):
             rows.pop()
         p = os.path.join(d, schemas[ws.title].get("dir", "data"), ws.title + ".csv")

@@ -1,9 +1,10 @@
 # Cấu hình simulator. Đường dẫn tương đối với file này ($D/steps/10_sim/).
 # Nếu có bộ tham chiếu, `model.sim_config` của bộ là giá trị nền; khóa ở đây ghi đè lên.
-rules_ref: ../06_formulas/rules_ref.py     # bản của game (skill 06); xoá dòng này để dùng model.rules_ref của bộ tham chiếu
+genre: defense_shooter                 # kiểu game (references/genres.yaml); chọn bộ tham chiếu hoặc bộ khởi đầu
+rules_ref: ../06_formulas/rules_ref.py     # bản của game (skill 06); chưa có file thì dùng bộ tham chiếu cùng kiểu, không có thì bộ khởi đầu
 tables:
   weapon: ../../data/Weapon.csv                # cột id, atk_damage, atk_speed
-  # wave: ../../data/WaveInfo.csv              # schema WaveInfo; bỏ trống để dùng tables.wave của bộ tham chiếu
+  # wave: ../../data/WaveInfo.csv              # schema WaveInfo; bỏ trống để dùng tables.wave của bộ tham chiếu hoặc bộ khởi đầu
 seed: 1
 
 # Hằng của game. Giá trị khởi điểm; skill 10 thay bằng Define.csv / formulas.md của game và ghi nguồn.

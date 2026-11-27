@@ -1,0 +1,14 @@
+# Bộ khởi đầu (starter) của plugin cho kiểu game bắn phòng thủ. Cùng định dạng với bộ tham chiếu, nhưng
+# mọi số là PROPOSED và không lấy từ game nào. sim_core.py tự dùng bộ này khi game chưa có rules_ref.py /
+# bảng riêng và không có bộ tham chiếu cùng kiểu game.
+kind: idle_starter_pack
+format: 1
+name: "Starter: bắn phòng thủ"
+genre: defense_shooter
+description: "Công thức idle thông dụng, đã chỉnh cho mốc mặc định của templates/sim/sim_config.yaml."
+model:
+  rules_ref: rules_ref.py
+  cases: cases.json
+tables:
+  weapon: weapon.csv      # id, grade, variant, atk_damage (sát thương mỗi phát), atk_speed (giây giữa hai phát)
+  wave: wave.csv          # cửa sổ mỗi level = wave_count · wave_duration / 100 giây

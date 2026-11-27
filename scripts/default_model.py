@@ -2,8 +2,9 @@
 rút và gộp vũ khí, Rebirth lấy tiền Rebirth mua nâng cấp vĩnh viễn, thu nhập offline.
 
 Mọi công thức gọi `rules_ref.py` của game ($D/steps/06_formulas/, do skill 06 viết). Chưa có thì dùng
-`model.rules_ref` của bộ tham chiếu ($REF/ref.yaml). Bảng vũ khí và wave lấy từ CSV của game; thiếu
-thì dùng `tables.weapon` / `tables.wave` của bộ tham chiếu (đổi tên cột theo `columns` trong ref.yaml).
+`model.rules_ref` của bộ tham chiếu ($REF/ref.yaml) cùng kiểu game, không có bộ đó thì của bộ khởi đầu
+(starter/defense_shooter/, số PROPOSED). Bảng vũ khí và wave lấy từ CSV của game; thiếu thì dùng
+`tables.weapon` / `tables.wave` của bộ đó (đổi tên cột theo `columns` trong ref.yaml).
 
 Giao kèo với rules_ref.py (tên chuẩn; bộ tham chiếu đổi tên qua `model.api` và `model.state_keys`):
   new_state() -> dict có stage, level, stage_value_max, rebirth_stage_value_max, rebirth_count,
@@ -11,6 +12,7 @@ Giao kèo với rules_ref.py (tên chuẩn; bộ tham chiếu đổi tên qua `m
   sig, levels_of, stage_health, boss_health, stage_money, on_win, on_fail, STAGE_CLEAR_DELAY,
   buy_all_affordable, draw, merge, grade_of, draw_cost, rebirth_price, rebirth_value, rebirth_gain,
   do_rebirth, is_open, open_value, CONTENTS_OPEN, offline_time_per_clear, offline_run
+  Tuỳ chọn: FAIL_MONEY_SHARE (0..1, mặc định 0): phần tiền của level nhận theo HP đã hạ khi thua.
 
 Chỗ còn xấp xỉ được đánh dấu [I] (suy luận) hoặc PROPOSED: skill 10 kiểm từng chỗ, thay bằng công thức
 của game, ghi D-entry trong decisions.md.
@@ -24,8 +26,16 @@ import importlib.util
 import math
 import os
 import random
+import sys
 
 _rr = None
+_warned = set()
+
+
+def _warn(msg):
+    if msg not in _warned:
+        _warned.add(msg)
+        print("[sim] " + msg, file=sys.stderr)
 
 
 def _ref(cfg, *keys):
@@ -56,7 +66,11 @@ def rr(cfg):
     global _rr
     if _rr is None:
         p = cfg.get("rules_ref")
-        p = os.path.join(cfg["_base"], p) if p else _ref_path(cfg, "model", "rules_ref")
+        p = os.path.join(cfg["_base"], p) if p else None
+        if not p or not os.path.isfile(p):      # game chưa có bản riêng: bộ tham chiếu hoặc starter
+            if p:
+                _warn(f"chưa có {p}; dùng rules_ref của {(cfg.get('_ref') or {}).get('name', 'bộ tham chiếu')}")
+            p = _ref_path(cfg, "model", "rules_ref")
         if not p or not os.path.isfile(p):
             raise SystemExit("Không có rules_ref.py: đặt `rules_ref` trong sim_config.yaml (bản của game, skill 06) "
                              "hoặc trỏ bộ tham chiếu có model.rules_ref (scripts/ref.py set).")
@@ -78,7 +92,9 @@ def _table(cfg, key):
     cols = {}
     if p:
         p = os.path.join(cfg["_base"], p)
-    else:
+    if not p or not os.path.isfile(p):          # game chưa có bảng: bộ tham chiếu hoặc starter
+        if p:
+            _warn(f"chưa có {p}; dùng tables.{key} của {(cfg.get('_ref') or {}).get('name', 'bộ tham chiếu')}")
         p = _ref_path(cfg, "tables", key)
         cols = _ref(cfg, "columns", key) or {}
     if not p or not os.path.isfile(p):
@@ -203,6 +219,9 @@ def attempt_level(st, cfg):
         st["fails_in_row"] = 0
         st["last_clear_s"] = t_clear
         return True, t_clear + r.STAGE_CLEAR_DELAY
+    share = getattr(r, "FAIL_MONEY_SHARE", 0.0)   # rules_ref có thể cho tiền theo phần HP đã hạ khi thua
+    if share and math.isfinite(t_clear):
+        st["money"] += money * money_mult(st, cfg) * share * min(1.0, window / t_clear)
     r.on_fail(st)
     st["fails_in_row"] += 1
     return False, window

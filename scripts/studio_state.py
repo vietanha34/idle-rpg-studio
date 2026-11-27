@@ -29,13 +29,19 @@ import os
 import re
 import shutil
 import sys
+import time
 
 import yaml
 
 try:
     import fcntl
+    msvcrt = None
 except ImportError:  # Windows
     fcntl = None
+    try:
+        import msvcrt
+    except ImportError:
+        msvcrt = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIPELINE = os.path.join(ROOT, "references", "pipeline.yaml")
@@ -99,18 +105,82 @@ def digest(d, rels):
     return h.hexdigest()[:16]
 
 
-@contextlib.contextmanager
-def locked(d):
-    """Khoá độc quyền cho thao tác đọc-sửa-ghi state.json / decisions.md."""
-    os.makedirs(os.path.join(d, META), exist_ok=True)
-    f = open(os.path.join(d, META, ".lock"), "a+")
+LOCK_TIMEOUT = float(os.environ.get("IDLE_LOCK_TIMEOUT", "120"))   # giây chờ khoá trước khi báo lỗi
+
+
+def _try_lock(f):
+    """Khoá không chờ; True nếu lấy được. Không có fcntl/msvcrt thì coi như lấy được."""
     try:
         if fcntl:
-            fcntl.flock(f, fcntl.LOCK_EX)
-        yield
-    finally:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        elif msvcrt:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        return True
+    except OSError:
+        return False
+
+
+def _unlock(f):
+    try:
         if fcntl:
             fcntl.flock(f, fcntl.LOCK_UN)
+        elif msvcrt:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass
+
+
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except (PermissionError, OSError):
+        return True
+
+
+def lock_holder(d):
+    """Thông tin tiến trình đang (hoặc vừa) giữ khoá: dict pid, since, cmd; {} nếu không có."""
+    p = os.path.join(d, META, ".lock")
+    try:
+        info = json.loads(open(p, encoding="utf-8").read() or "{}")
+    except (OSError, ValueError):
+        return {}
+    if info.get("pid"):
+        info["alive"] = _pid_alive(int(info["pid"]))
+    return info
+
+
+@contextlib.contextmanager
+def locked(d, timeout=None):
+    """Khoá độc quyền cho thao tác đọc-sửa-ghi state.json / decisions.md.
+
+    Hệ điều hành tự nhả khoá khi tiến trình giữ khoá chết, nên phiên bị tắt giữa chừng không làm kẹt. Nếu một
+    tiến trình còn sống giữ khoá quá `timeout` giây (IDLE_LOCK_TIMEOUT, mặc định 120), lệnh dừng và báo ai giữ."""
+    timeout = LOCK_TIMEOUT if timeout is None else timeout
+    os.makedirs(os.path.join(d, META), exist_ok=True)
+    path = os.path.join(d, META, ".lock")
+    f = open(path, "a+", encoding="utf-8")
+    start = time.monotonic()
+    try:
+        while not _try_lock(f):
+            if time.monotonic() - start > timeout:
+                h = lock_holder(d)
+                who = (f"pid {h.get('pid')} ({'còn chạy' if h.get('alive') else 'đã dừng'}), từ {h.get('since')}, "
+                       f"lệnh: {h.get('cmd')}") if h else "không rõ"
+                sys.exit(f"Chờ khoá {path} quá {timeout:.0f} s. Đang giữ: {who}. Đợi lệnh đó xong, hoặc dừng nó "
+                         "rồi chạy lại; tăng thời gian chờ bằng IDLE_LOCK_TIMEOUT.")
+            time.sleep(0.1)
+        f.seek(0)
+        f.truncate()
+        f.write(json.dumps({"pid": os.getpid(), "since": now(), "cmd": " ".join(sys.argv[1:3])}))
+        f.flush()
+        yield
+    finally:
+        _unlock(f)
         f.close()
 
 

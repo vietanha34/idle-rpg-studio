@@ -22,7 +22,7 @@ Khi có `$REF`:
 5. Chỉ lấy từ bộ những phần có trong `reference.borrow`.
 6. `genre` của bộ (một id hoặc danh sách id; thiếu = `defense_shooter`) không chứa `gameplay.genre` của game: công thức và bảng số của bộ chỉ dùng như "Chỉ tham khảo", dù `strictness` là gì; simulator dùng model của kiểu game, không dùng `model.rules_ref` của bộ. Nêu điều này khi phỏng vấn.
 
-Không có `$REF`: thiết kế từ nguyên tắc trong `$ROOT/references/handbook.md`; mọi số là PROPOSED có lý do, simulator (skill 10) là nơi kiểm chứng.
+Không có `$REF` (hoặc bộ khác kiểu game): thiết kế từ nguyên tắc trong `$ROOT/references/handbook.md`; mọi số là PROPOSED có lý do, simulator (skill 10) là nơi kiểm chứng. Kiểu game có **bộ khởi đầu** (`starter` trong `references/genres.yaml`, `python3 $ROOT/scripts/ref.py starter --genre <id>`): rules_ref.py và bảng mẫu đã chỉnh cho mốc mặc định, mọi số PROPOSED, không lấy từ game nào. Skill 06 bắt đầu từ bản sao của nó; simulator tự dùng nó cho phần game chưa có. Bộ khởi đầu không phải bộ tham chiếu: không ghi nó làm nguồn, cột `_source` vẫn là `PROPOSED: <lý do>`.
 
 Mỗi số, mỗi quy tắc ghi nguồn. Trong CSV, nguồn nằm ở cột `_source` (dạng do file `rules` của bộ quy định, ví dụ `<file> <cột> <dòng>` hoặc `<hàm> <địa chỉ>`).
 

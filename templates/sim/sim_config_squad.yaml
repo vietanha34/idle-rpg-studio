@@ -1,0 +1,40 @@
+# Cấu hình simulator cho kiểu "đội anh hùng" (scripts/squad_model.py). Đường dẫn tương đối với $D/steps/10_sim/.
+# Mọi số là giá trị khởi điểm PROPOSED (đã chỉnh để hồ sơ f2p_active qua cổng mốc bên dưới khi không có bộ tham chiếu):
+# skill 06/10 thay bằng số của game (Define.csv, formulas.md) và ghi nguồn.
+genre: hero_squad                 # kiểu game (references/genres.yaml); chọn bộ tham chiếu hoặc bộ khởi đầu
+# rules_ref: ../06_formulas/rules_ref.py   # bật nếu muốn dùng hàm cùng tên trong rules_ref.py của game
+seed: 1
+daily_hard: [70, 200, 400, 600, 800, 1000, 1500]   # ngọc điểm danh 7 ngày
+
+squad:
+  team_size: 5
+  start_heroes: [R, R]          # độ hiếm của anh hùng có sẵn
+  chapter_len: 10               # mỗi 10 stage có một boss
+  boss_mult: 1.5
+  power_base: 28                # sức mạnh đội địch ở stage 1
+  power_growth: 1.123           # ×1,123 mỗi stage
+  battle_s: 25                  # giây một trận khi hai bên ngang sức
+  stage_delay_s: 2.0
+  farm_share: 0.5               # thua: đánh lại stage trước, nhận 50% thưởng
+  gold_base: 13
+  xp_base: 24
+  reward_growth: 1.10
+  first_clear_gems: 23          # ngọc khi qua stage lần đầu (boss ×3)
+  hero_base: 30
+  rarity_power: {R: 1.0, SR: 1.8, SSR: 3.2}
+  star_mult: 1.44               # mỗi sao ×1,44 sức mạnh
+  level: {gold_base: 10, xp_base: 8.6, cost_growth: 1.087, power_gain: 1.087, cap_base: 40, cap_per_star: 20}
+  stars: {copies: [1, 2, 3, 5, 8]}   # bản trùng cần cho sao 1..5
+  summon: {cost_gems: 300, pity: 30, rates: {SSR: 2, SR: 18, R: 80}, pool: {R: 12, SR: 10, SSR: 6}}
+  level_sync: true              # anh hùng mới nhận cấp của anh hùng yếu nhất trong đội
+  afk: {cap_h: 12, clear_equiv_s: 49, gems_per_h: 13}
+
+# Chính sách sim
+gap_ratio_alert: 3.0
+stall_minutes: 30
+tolerance_pct: 20
+targets:                        # phút chơi tích cực
+  first_purchase: 0.5           # lên cấp anh hùng đầu sau trận đầu
+  stage_10: 5
+  stage_20: 8
+  team_full: 27                 # đủ 5 anh hùng (nhờ ngọc qua stage và điểm danh)

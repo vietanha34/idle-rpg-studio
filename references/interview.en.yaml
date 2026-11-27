@@ -1,0 +1,823 @@
+# Interview question bank for skill 01 (v0.2), English edition. Each question writes one field of answers.yaml.
+#
+# This file is the English translation of references/interview.yaml. Structure is identical: same round ids,
+# same questions in the same order, same keys, same `field`, `group`, `depth`, `used_by`, `multi`, `studio`,
+# `always_ask`, and the same number and order of options. Only human-facing strings are translated.
+# `python3 scripts/check_i18n.py` checks that the two files stay in sync.
+#
+# How answers map between languages:
+#   - Options are matched by POSITION. Option i here is the translation of option i in interview.yaml.
+#     The same holds for `default` (a default list maps item by item) and for `catalog`.
+#   - `follow_up.when` uses the parent's option label in the SAME language file, so `when` here is the
+#     English label at the same position as the Vietnamese label in interview.yaml ("*" stays "*").
+#   - `option_desc` keys are the English option labels.
+#   - answers.yaml keys (`field`) never change. Values are stored as the label of the language file used,
+#     and `meta.language: en|vi` records which file that was. To compare with a Vietnamese answer, find the
+#     label's index in this file and read the label at the same index in interview.yaml.
+#   - Keywords `free`, `suggest`, `ask` and numeric options are not translated.
+#
+# Keys of a question:
+#   field     answers.yaml field (keep old names so later skills can read them)
+#   q         the question (short, one idea)
+#   why       why we ask: one sentence, shown as the question's description so the user chooses with understanding
+#   options   list of choices (max 4, AskUserQuestion always adds a free-text box); `free` = free text; first item is the recommendation;
+#             `suggest` = Claude offers 2–4 choices that fit the answers so far (first is Claude's recommendation)
+#   option_desc  description shown under each option
+#   catalog   full list used to suggest when the user types their own answer or asks Claude to choose (not all shown at once)
+#   always_ask true = always ask, even in Quick mode and even with a reference pack; never write the default silently
+#   default   recommended value; "ask" = no recommendation, the skill offers 2–3 suggestions based on the user's idea
+#   studio    true = studio default (studio_defaults.yaml). Still asked as its own question, recommending "Keep studio standard"
+#   multi     true = multiple choice
+#   depth     core = always asked; deep = only asked in "Deep" mode (the skill's default)
+#   follow_up list of sub-questions, each with `when` (parent value that makes it appear; "*" = always)
+#   used_by   skills that use this field
+#
+# Round order: genre → reference → studio → fantasy → gameplay → progression → monetization → story → production.
+# Each turn asks at most 4 questions, all from the same small topic (`group`).
+
+rounds:
+  # ------------------------------------------------------------------
+  - id: genre
+    title: "First step · Game type"
+    note: >
+      Ask before the reference pack. Options come from references/genres.yaml (label); answers.yaml stores the type's
+      id (defense_shooter, resource_depletion...). Questions in the chosen type's `skip_questions` are skipped.
+    questions:
+      - field: gameplay.genre
+        group: genre
+        q: "What type of game is it?"
+        why: "The game type decides the simulator model, the naming in every table and the questions that follow."
+        options: ["Defense shooter (auto turrets, enemies advance in waves)", "Resource depletion (chop trees, mine; clear one zone, move to the next)", "Hero squad (team of 5 heroes auto-battles through stages; level up, summon, star up)"]
+        default: "Defense shooter (auto turrets, enemies advance in waves)"
+        depth: core
+        used_by: [all]
+        follow_up:
+          - field: gameplay.resource
+            when: "Resource depletion (chop trees, mine; clear one zone, move to the next)"
+            q: "What is the main resource?"
+            options: ["Wood (chopping trees)", "Ore, gems (mining)", "Ice, crystal", free]
+            default: ask
+            depth: core
+            used_by: [world-story, arsenal, economy, art-audio-brief]
+          - field: gameplay.zone_unit
+            when: "Resource depletion (chop trees, mine; clear one zone, move to the next)"
+            q: "What is a 'zone'?"
+            why: "A zone is this type's stage: once a zone is depleted you move to a new one."
+            options: ["Planet", "Forest / region", "Mine level", free]
+            default: ask
+            depth: core
+            used_by: [world-story, progression]
+          - field: gameplay.processing_chain
+            when: "Resource depletion (chop trees, mine; clear one zone, move to the next)"
+            q: "Is there a processing chain (extract → workshop → sell)?"
+            why: "With a chain, power is set by the slowest step; the simulator turns on chain simulation."
+            options: ["No, extraction pays out directly", "Yes, 3 steps: extract, process, sell"]
+            default: "No, extraction pays out directly"
+            depth: core
+            used_by: [core-loop, formulas, economy, simulator]
+          - field: gameplay.zone_switch
+            when: "Resource depletion (chop trees, mine; clear one zone, move to the next)"
+            q: "How does the player move on when a zone runs out?"
+            options: ["Automatically to the next zone", "Player taps to leave (with a transition screen)", "Must pay to unlock the next zone"]
+            default: "Player taps to leave (with a transition screen)"
+            depth: deep
+            used_by: [core-loop, progression, player-journey]
+          - field: gameplay.squad_roles
+            when: "Hero squad (team of 5 heroes auto-battles through stages; level up, summon, star up)"
+            q: "Does the lineup have roles and factions?"
+            why: "Roles (tank, damage, healer) and factions (counters, full-faction bonus) shape the hero table and lineup depth."
+            options: ["Roles only", "Roles and factions (with counters)", "No, power just adds up"]
+            default: "Roles and factions (with counters)"
+            depth: core
+            used_by: [hero-system, formulas, simulator]
+          - field: gameplay.hero_growth
+            when: "Hero squad (team of 5 heroes auto-battles through stages; level up, summon, star up)"
+            q: "What mainly makes heroes stronger?"
+            options: ["Level + stars (merge duplicates)", "Level + gear", "Level + stars + gear"]
+            default: "Level + stars (merge duplicates)"
+            depth: core
+            used_by: [hero-system, arsenal, economy, monetization]
+
+  # ------------------------------------------------------------------
+  - id: reference
+    title: "First step · Reference pack"
+    note: >
+      A reference pack is a folder or zip file with ref.yaml: formulas, tables and notes from an analyzed sample game.
+      Ask before every other round, since it changes the recommended option of many later questions. If design/.ref
+      already exists, the first option is "Keep current pack: <name>" (from `ref.py show`).
+    questions:
+      - field: reference.use
+        group: ref
+        q: "Use a reference pack (an analyzed sample game)?"
+        why: "With a pack, formulas, constants and tables come from it, with sources; without one, every number is a proposal checked by the simulator."
+        options: ["Yes, I'll give a folder or zip path", "No, design from scratch"]
+        default: "Yes, I'll give a folder or zip path"
+        depth: core
+        used_by: [interview, formulas, arsenal, progression, economy, simulator, originality]
+        follow_up:
+          - field: reference.path
+            when: "Yes, I'll give a folder or zip path"
+            q: "Path to the reference pack?"
+            why: "The skill runs `ref.py set <path>`, which writes design/.ref. A zip is extracted next to the zip file."
+            options: free
+            default: ask
+            depth: core
+            used_by: [interview]
+          - field: reference.strictness
+            when: "Yes, I'll give a folder or zip path"
+            q: "How closely should we follow the reference pack?"
+            why: "Keeping it as is gives a source for every number and balance proven in the wild; the more you tweak, the more you rely on the simulator."
+            options: ["Keep formulas and constants, rename only (studio standard)", "Keep the framework, allow number tweaks with logged decisions", "Ideas only"]
+            default: "Keep formulas and constants, rename only (studio standard)"
+            studio: true
+            depth: core
+            used_by: [formulas, arsenal, progression, economy, monetization, simulator]
+          - field: reference.borrow
+            when: "Yes, I'll give a folder or zip path"
+            q: "Which parts to take from the pack? (multiple choice)"
+            options: ["Combat and upgrade formulas", "Weapons, gacha, merge", "Waves, stages, bosses, Rebirth", "Economy and ads", "IAP, shop, pass", "FTUE and feature unlock schedule", "LiveOps and missions"]
+            multi: true
+            default: ["Combat and upgrade formulas", "Weapons, gacha, merge", "Waves, stages, bosses, Rebirth", "Economy and ads", "IAP, shop, pass", "FTUE and feature unlock schedule", "LiveOps and missions"]
+            depth: deep
+            used_by: [arsenal, formulas, progression, economy, monetization, player-journey, liveops]
+
+  # ------------------------------------------------------------------
+  - id: studio
+    title: "Round 0 · Studio standard (confirm each item)"
+    note: >
+      Replaces v0.1's single "Keep studio standard" question. Each item is its own question, and the first option is
+      always "Keep studio standard (Recommended)". Sub-questions are asked only when the parent moves off the standard
+      or when numeric detail is needed.
+    questions:
+      # --- group: platform
+      - field: production.engine
+        group: platform
+        always_ask: true
+        q: "Engine?"
+        why: "Decides code structure, data table format, how assets are generated and the harness prompts."
+        options: ["Unity 6 (studio standard)", "Godot 4", "Web: Three.js, Phaser, PixiJS…", "No engine yet (Claude suggests)"]
+        option_desc:
+          "Unity 6 (studio standard)": "Mobile 2D/3D, C#, many ad and IAP SDKs; the studio knows it well."
+          "Godot 4": "Open source, lightweight, excellent 2D, 3D good enough for idle; GDScript or C#."
+          "Web: Three.js, Phaser, PixiJS…": "Runs in the browser (itch.io, Telegram, Poki), fast builds, TypeScript."
+          "No engine yet (Claude suggests)": "Engine-agnostic design; Claude proposes an engine once platform and art are known."
+        catalog: [Unity 6, Unity 2022 LTS, Godot 4, Three.js, Babylon.js, Phaser 3, PixiJS, Cocos Creator, Defold, GameMaker, Unreal 5]
+        default: "Unity 6 (studio standard)"
+        studio: true
+        depth: core
+        used_by: [harness-handoff, art-audio-brief, core-loop]
+        follow_up:
+          - field: production.engine_detail
+            when: "Web: Three.js, Phaser, PixiJS…"
+            q: "Which web library?"
+            why: "3D or 2D decides the asset format (glTF or sprite sheets) and performance on low-end devices."
+            options: ["Three.js (3D)", "Phaser 3 (2D, built-in physics and scenes)", "PixiJS (fast 2D rendering, build your own UI)", "Babylon.js (3D, has an editor)"]
+            default: "Three.js (3D)"
+            depth: core
+            used_by: [harness-handoff, art-audio-brief]
+          - field: production.engine_detail
+            when: "Unity 6 (studio standard)"
+            q: "Unity version?"
+            options: ["Unity 6 (Recommended)", "Unity 2022 LTS"]
+            default: "Unity 6 (Recommended)"
+            depth: deep
+            used_by: [harness-handoff]
+          - field: production.engine_detail
+            when: "Godot 4"
+            q: "Godot language?"
+            options: ["GDScript", "C#"]
+            default: "GDScript"
+            depth: deep
+            used_by: [harness-handoff]
+          - field: production.engine_suggested
+            when: "No engine yet (Claude suggests)"
+            q: "Claude proposes an engine (asked once platform and art style are known)"
+            why: "Chosen by platform, 2D/3D and team; you can still stay engine-agnostic until handoff."
+            options: suggest
+            default: suggest
+            depth: core
+            used_by: [harness-handoff]
+      - field: production.platforms
+        group: platform
+        q: "Launch platforms?"
+        why: "iOS brings ATT, StoreKit and its own device testing; web and PC change monetization (no store IAP, web ads or premium)."
+        options: ["Android first (studio standard)", "Android and iOS together", "Web (browser: itch.io, Telegram, Poki…)", "PC (Steam)"]
+        default: "Android first (studio standard)"
+        studio: true
+        depth: core
+        used_by: [harness-handoff, monetization]
+      - field: production.orientation
+        group: platform
+        q: "Screen orientation?"
+        why: "Portrait is one-handed play and changes the battlefield layout and every UI screen."
+        options: ["Portrait (studio standard)", "Landscape"]
+        default: "Portrait (studio standard)"
+        studio: true
+        depth: core
+        used_by: [core-loop, art-audio-brief]
+      - field: production.min_device
+        group: platform
+        q: "Weakest device that must run smoothly?"
+        why: "Caps projectiles, particles and on-screen enemies in the arsenal and art skills."
+        options: ["Low-end Android, 3 GB RAM, 30 fps", "Mid-range 4–6 GB, 60 fps", free]
+        default: "Low-end Android, 3 GB RAM, 30 fps"
+        depth: deep
+        used_by: [arsenal, art-audio-brief, harness-handoff]
+
+      # --- group: offline and Fever
+      - field: gameplay.offline
+        group: offline
+        q: "Offline earnings while away?"
+        why: "Offline earnings are why players come back; with a reference pack, its offline formula comes along."
+        options: ["Yes (studio standard)", "No"]
+        default: "Yes (studio standard)"
+        studio: true
+        depth: core
+        used_by: [formulas, economy]
+        follow_up:
+          - field: gameplay.offline_cap_hours
+            when: "Yes (studio standard)"
+            q: "Maximum offline accumulation in hours?"
+            why: "A short cap pulls players back more often; a long cap is friendlier to busy players."
+            options: ["Per reference pack", "2 hours, upgradable to 8", "8 hours", "12 hours"]
+            default: "Per reference pack"
+            depth: deep
+            used_by: [formulas, economy]
+          - field: gameplay.offline_bonus
+            when: "Yes (studio standard)"
+            q: "Can the offline reward be multiplied?"
+            why: "The most natural rewarded-ad placement in the genre."
+            options: ["Watch an ad for ×2", "×2 for hard currency", "No multiplier"]
+            default: "Watch an ad for ×2"
+            depth: deep
+            used_by: [economy, monetization]
+      - field: gameplay.fever
+        group: offline
+        q: "Fever mode (temporary power burst)?"
+        why: "The studio dropped Fever; turning it back on needs an extra formula and a place in the HUD."
+        options: ["No (studio standard)", "Yes"]
+        default: "No (studio standard)"
+        studio: true
+        depth: core
+        used_by: [core-loop, formulas]
+        follow_up:
+          - field: gameplay.fever_trigger
+            when: "Yes"
+            q: "What triggers Fever?"
+            options: ["Meter fills after N kills", "Tap a button, with cooldown", "Watch an ad"]
+            default: "Meter fills after N kills"
+            used_by: [core-loop, formulas]
+
+      # --- group: phase 1 monetization
+      - field: monetization.phase1_live
+        group: money_phase1
+        q: "Turn on real ads and IAP in phase 1?"
+        why: "Studio standard: hooks only, through RewardRouter.Grant, behind a flag, so retention is measured cleanly."
+        options: ["Hooks only (studio standard)", "Real rewarded ads on", "Both ads and IAP on"]
+        default: "Hooks only (studio standard)"
+        studio: true
+        depth: core
+        used_by: [monetization, harness-handoff]
+      - field: monetization.currencies
+        group: money_phase1
+        q: "Three currencies (soft, hard, Rebirth)?"
+        why: "Three is the genre's common framework; a fourth makes the economy hard to balance."
+        options: ["Three as per studio standard, named after the story", "Add an event currency", "Merge Rebirth currency into hard currency"]
+        default: "Three as per studio standard, named after the story"
+        studio: true
+        depth: core
+        used_by: [economy, world-story]
+
+      # --- group: art and audio
+      - field: production.art_style
+        group: art
+        always_ask: true
+        q: "Art style?"
+        why: "Locks the harness art-generation prompts, asset formats and the asset list."
+        options: ["3D (studio standard: glossy, rounded shapes, candy colors)", "2D", "Pixel art", "Claude suggests from the game idea"]
+        option_desc:
+          "3D (studio standard: glossy, rounded shapes, candy colors)": "Next question picks the 3D look: studio standard, low-poly, voxel, toon."
+          "2D": "Next question picks: hand-drawn cartoon, flat vector, anime/chibi, painterly."
+          "Pixel art": "Next question picks: 8-bit, 16-bit, HD pixel, isometric pixel."
+          "Claude suggests from the game idea": "Claude offers 3 styles that fit the fantasy, game type and engine."
+        catalog: ["Glossy rounded candy-color 3D", "Low-poly 3D", "Voxel", "Toon / cel-shaded 3D", "Stylized realistic 3D",
+                  "Hand-drawn cartoon 2D", "Minimal flat vector 2D", "Anime / chibi", "Painterly", "Paper cut-out",
+                  "8-bit pixel", "16-bit pixel", "HD pixel", "Isometric pixel", "Dark fantasy", "Sci-fi neon"]
+        default: "3D (studio standard: glossy, rounded shapes, candy colors)"
+        studio: true
+        depth: core
+        used_by: [art-audio-brief, world-story, arsenal, harness-handoff]
+        follow_up:
+          - field: production.art_substyle
+            when: "3D (studio standard: glossy, rounded shapes, candy colors)"
+            q: "3D look?"
+            options: ["Glossy, rounded shapes, candy colors (studio standard)", "Flat-shaded low-poly", "Voxel (cubes)", "Toon / cel-shaded with bold outlines"]
+            default: "Glossy, rounded shapes, candy colors (studio standard)"
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_substyle
+            when: "2D"
+            q: "2D look?"
+            options: ["Hand-drawn cartoon, bold outlines", "Minimal flat vector", "Anime / chibi", "Painterly (painted, detailed backgrounds)"]
+            default: "Hand-drawn cartoon, bold outlines"
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_substyle
+            when: "Pixel art"
+            q: "Pixel look?"
+            why: "Sprite resolution and palette limits decide the asset workload."
+            options: ["16-bit (32×32 sprites, 32–64 colors)", "8-bit (16×16 sprites, ≤ 16 colors)", "HD pixel (64×64+ sprites, modern lighting)", "Isometric pixel"]
+            default: "16-bit (32×32 sprites, 32–64 colors)"
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_substyle
+            when: "Claude suggests from the game idea"
+            q: "Claude proposes 3 styles based on fantasy, game type and engine"
+            options: suggest
+            default: suggest
+            depth: core
+            used_by: [art-audio-brief]
+          - field: production.art_palette
+            when: "*"
+            q: "Main color palette?"
+            why: "Candy colors still need a base tone to stand apart from the studio's other games."
+            options: ["Warm pastel (pink, orange, cream)", "Cool pastel (purple, mint)", "Bright saturated", "Follow the story setting"]
+            default: "Follow the story setting"
+            depth: deep
+            used_by: [art-audio-brief]
+          - field: production.art_proportion
+            when: "*"
+            q: "Character proportions?"
+            options: ["Big-head chibi (2–2.5 heads)", "Regular cartoon proportions", "Round mascot, no limbs"]
+            default: "Big-head chibi (2–2.5 heads)"
+            depth: deep
+            used_by: [art-audio-brief, world-story]
+          - field: production.camera
+            when: "*"
+            q: "Battle camera angle?"
+            why: "Affects turret placement, enemy paths and where damage numbers pop."
+            options: ["Fixed top-down isometric angle", "Side view 2.5D", "Straight top-down"]
+            default: "Fixed top-down isometric angle"
+            depth: deep
+            used_by: [core-loop, art-audio-brief]
+      - field: production.audio_style
+        group: art
+        q: "Music and sound effects?"
+        why: "The harness makes the audio itself and needs a concrete direction."
+        options: ["Light upbeat music, crisp poppy SFX", "Chiptune", "Adventure orchestral", free]
+        default: "Light upbeat music, crisp poppy SFX"
+        depth: deep
+        used_by: [art-audio-brief]
+      - field: production.splash
+        group: art
+        q: "Splash screen?"
+        options: ["Real studio logo (studio standard)", "Game logo", "No splash"]
+        default: "Real studio logo (studio standard)"
+        studio: true
+        depth: deep
+        used_by: [art-audio-brief, harness-handoff]
+
+      # --- group: team and MVP scope
+      - field: production.team
+        group: team
+        q: "Who does code, art and audio?"
+        why: "Decides how detailed the harness prompts and the art brief need to be."
+        options: ["Studio harness agent does everything (studio standard)", "Harness does code, humans do art", "Humans do everything, harness assists"]
+        default: "Studio harness agent does everything (studio standard)"
+        studio: true
+        depth: core
+        used_by: [art-audio-brief, harness-handoff]
+      - field: production.phase1_scope
+        group: team
+        q: "Which systems are in phase 1 (MVP)? (multiple choice)"
+        why: "Studio standard: auto-combat, upgrades, draw/merge/equip, boss, Rebirth. Each extra system adds a phase prompt."
+        options: ["Auto-combat", "Upgrades", "Draw, merge, equip", "Boss", "Rebirth", "Offline", "Daily missions", "Side modes", "Characters/pets"]
+        multi: true
+        default: ["Auto-combat", "Upgrades", "Draw, merge, equip", "Boss", "Rebirth", "Offline"]
+        studio: true
+        depth: core
+        used_by: [harness-handoff]
+      - field: production.phase1_out
+        group: team
+        q: "What is definitely NOT in phase 1?"
+        why: "Written as the brief's 'out of scope' list so the harness doesn't expand on its own."
+        options: ["PvP, guilds, chat", "Cloud save", "LiveOps events", free]
+        multi: true
+        default: ["PvP, guilds, chat", "LiveOps events"]
+        depth: deep
+        used_by: [interview, harness-handoff]
+
+  # ------------------------------------------------------------------
+  - id: fantasy
+    title: "Round 1 · Fantasy and feeling"
+    questions:
+      - field: fantasy.player_role
+        group: who
+        q: "Who is the player in the game, in one sentence?"
+        why: "The fantasy line heads the brief; every name in the glossary follows from it."
+        options: free
+        default: ask
+        depth: core
+        used_by: [world-story, core-loop]
+      - field: fantasy.target_player
+        group: who
+        q: "Target player?"
+        why: "Changes FTUE difficulty, amount of text and monetization pressure."
+        options: ["Casual 18–35, plays in spare moments", "Midcore number optimizers", "Families, older kids"]
+        default: "Casual 18–35, plays in spare moments"
+        depth: core
+        used_by: [player-journey, monetization, world-story]
+      - field: fantasy.core_feeling
+        group: feel
+        q: "Core feeling while playing?"
+        why: "The core feeling decides the displayed power stat and where to invest in effects."
+        options: ["Satisfying big number explosions", "Relaxing to watch", "Collecting", "Light strategy"]
+        default: "Satisfying big number explosions"
+        depth: core
+        used_by: [core-loop, arsenal]
+      - field: fantasy.peak_moment
+        group: feel
+        q: "The most satisfying moment you want players to have?"
+        why: "Becomes a design target for effects, audio and reward pacing."
+        options: ["Merging into a new weapon tier, the field changes color", "Killing a boss in one volley", "Rebirthing and feeling many times stronger", "Coming back to a pile of offline earnings"]
+        default: "Merging into a new weapon tier, the field changes color"
+        multi: true
+        depth: deep
+        used_by: [core-loop, arsenal, art-audio-brief]
+      - field: fantasy.tone
+        group: tone
+        q: "Tone?"
+        options: ["Cute and funny", "Warm adventure", "Serious epic"]
+        default: "Cute and funny"
+        depth: core
+        used_by: [world-story, art-audio-brief]
+        follow_up:
+          - field: fantasy.humor
+            when: "Cute and funny"
+            q: "Kind of humor?"
+            options: ["Wordplay, silly weapon names", "Situational comedy, clumsy characters", "Light satire"]
+            default: "Wordplay, silly weapon names"
+            depth: deep
+            used_by: [world-story, arsenal]
+      - field: fantasy.references
+        group: tone
+        q: "Two or three games that feel close to your idea?"
+        why: "For feel only; names, art and assets from these games are never used."
+        options: free
+        multi: true
+        default: ask
+        depth: core
+        used_by: [interview, core-loop]
+        follow_up:
+          - field: fantasy.references_take
+            when: "*"
+            q: "For each of those games, what to take and what to avoid?"
+            why: "Written as a 'take / avoid' table in the brief."
+            options: free
+            default: ask
+            depth: deep
+            used_by: [interview, core-loop]
+      - field: fantasy.day1_quote
+        group: promise
+        q: "What would a player tell a friend after day one?"
+        why: "The FTUE yardstick: if D1 doesn't produce this line, the player-journey skill must fix it."
+        options: free
+        default: ask
+        depth: core
+        used_by: [interview, player-journey]
+      - field: fantasy.anti_goals
+        group: promise
+        q: "Which feelings must players never have?"
+        why: "Becomes warning thresholds for the simulator and player-journey."
+        options: ["Stuck, not knowing what to do", "Forced to pay", "Cluttered screen", "Bored by repetition"]
+        multi: true
+        default: ["Stuck, not knowing what to do", "Forced to pay"]
+        depth: deep
+        used_by: [player-journey, simulator, monetization]
+
+  # ------------------------------------------------------------------
+  - id: gameplay
+    title: "Round 2 · Gameplay and session pacing"
+    questions:
+      - field: gameplay.combat
+        group: combat
+        q: "What kind of combat?"
+        options: ["Auto-fire from fixed turrets", "Squad fighting in lanes", "Production line, no combat"]
+        default: "Auto-fire from fixed turrets"
+        depth: core
+        used_by: [core-loop, arsenal, simulator]
+      - field: gameplay.enemy_flow
+        group: combat
+        q: "How do enemies arrive?"
+        why: "Arrival style decides the per-wave HP formula (WaveInfo table)."
+        options: ["Advance in waves toward the base", "Follow a fixed path", "Stand still, the player advances"]
+        default: "Advance in waves toward the base"
+        depth: core
+        used_by: [core-loop, progression, simulator]
+      - field: gameplay.lose_condition
+        group: combat
+        q: "When is a level lost?"
+        why: "Decides how the simulator scores win/loss: base reached, timer, or base HP."
+        options: ["An enemy reaches the base", "Time runs out", "Base HP hits zero"]
+        default: "An enemy reaches the base"
+        depth: deep
+        used_by: [formulas, simulator]
+      - field: gameplay.touch
+        group: touch
+        q: "What does the player touch during play?"
+        options: ["Only upgrades and merges", "Active skills", "Drag-to-merge on the field"]
+        default: "Only upgrades and merges"
+        depth: core
+        used_by: [core-loop, arsenal]
+      - field: gameplay.upgrade_buttons
+        group: touch
+        q: "Main upgrade buttons?"
+        why: "The common framework is three buttons: Power, Fire rate, Income. Changing the count changes the formulas."
+        options: ["Three buttons, renamed to fit the story", "Add a fourth button (base HP)", "Two buttons"]
+        default: "Three buttons, renamed to fit the story"
+        depth: deep
+        used_by: [formulas, core-loop]
+      - field: gameplay.session_minutes
+        group: session
+        q: "Typical session length?"
+        options: ["10–15 minutes", "2–5 minutes", "30 minutes or more"]
+        default: "10–15 minutes"
+        depth: core
+        used_by: [simulator]
+      - field: gameplay.sessions_per_day
+        group: session
+        q: "How many times a day does a typical player open the game?"
+        why: "Feeds straight into the simulator's profiles.yaml (f2p_active, f2p_mid)."
+        options: ["3–4 times", "1–2 times", "5 times or more"]
+        default: "3–4 times"
+        depth: deep
+        used_by: [simulator, liveops]
+      - field: gameplay.side_modes_phase1
+        group: session
+        q: "Which side modes in phase 1?"
+        options: ["Challenge", "Mining", "Boss rush", "Arena", "None yet"]
+        multi: true
+        default: ["Challenge"]
+        depth: core
+        used_by: [progression]
+
+  # ------------------------------------------------------------------
+  - id: progression
+    title: "Round 3 · Progression depth"
+    questions:
+      - field: progression.power_source
+        group: power
+        q: "Main source of power?"
+        options: ["Merged weapons", "Collectible characters", "Both"]
+        default: "Merged weapons"
+        depth: core
+        used_by: [hero-system, arsenal]
+      - field: progression.weapon_acquire
+        group: power
+        q: "How are weapons obtained?"
+        options: ["Draw, then merge", "Craft from blueprints", "Boss drops"]
+        default: "Draw, then merge"
+        depth: core
+        used_by: [arsenal]
+      - field: progression.grade_count
+        group: power
+        q: "How many weapon tiers?"
+        why: "The tier count sets the merge path length; if it differs from the reference pack, the merge curve must be rescaled."
+        options: ["Per reference pack", "13 tiers", "10 tiers", "7 tiers"]
+        default: "Per reference pack"
+        depth: deep
+        used_by: [arsenal, formulas]
+      - field: progression.weapon_identity
+        group: power
+        q: "Besides numbers, how do weapons differ?"
+        why: "Decides how many rows the Skill and Effect tables have."
+        options: ["Projectile type and one effect per weapon line", "Only numbers and visuals", "A new effect at every tier"]
+        default: "Projectile type and one effect per weapon line"
+        depth: deep
+        used_by: [arsenal]
+      - field: progression.rebirth_unlock
+        group: rebirth
+        q: "When does Rebirth unlock (playtime)?"
+        options: ["15–30 minutes", "1 hour", "Day 2"]
+        default: "15–30 minutes"
+        depth: core
+        used_by: [progression, simulator]
+      - field: progression.rebirth_keep
+        group: rebirth
+        q: "What does Rebirth keep?"
+        why: "Usually keeps weapons and hard currency, resets upgrades and position."
+        options: ["Keep weapons, hard currency", "Also keep some upgrades", "Lose weapons too"]
+        default: "Keep weapons, hard currency"
+        depth: deep
+        used_by: [progression, formulas]
+      - field: progression.chapters_at_launch
+        group: length
+        q: "How many chapters at launch?"
+        options: [10, 5, 20]
+        default: 10
+        depth: core
+        used_by: [world-story, progression]
+      - field: progression.time_gate
+        group: length
+        q: "Is there a time gate (forced waiting)?"
+        options: ["Yes, from day 3–5", "No"]
+        default: "Yes, from day 3–5"
+        depth: core
+        used_by: [progression, player-journey]
+      - field: progression.d30_goal
+        group: length
+        q: "Where should an engaged player be after 30 days?"
+        why: "Becomes the simulator's target milestone (targets)."
+        options: ["Around chapter 6–8, content not finished", "Content finished, waiting for updates", "Chapter 3–4"]
+        default: "Around chapter 6–8, content not finished"
+        depth: deep
+        used_by: [simulator, progression]
+
+  # ------------------------------------------------------------------
+  - id: monetization
+    title: "Round 4 · Monetization (designed for the full release)"
+    questions:
+      - field: monetization.revenue_mix
+        group: mix
+        q: "Main revenue source?"
+        options: ["Hybrid", "Rewarded ads", "IAP"]
+        default: "Hybrid"
+        depth: core
+        used_by: [economy, monetization]
+      - field: monetization.pressure
+        group: mix
+        q: "Monetization pressure?"
+        options: ["Medium", "Light (can finish without paying)", "Strong"]
+        default: "Medium"
+        depth: core
+        used_by: [monetization, player-journey]
+      - field: monetization.ad_placements
+        group: ads
+        q: "Where do rewarded ads go? (multiple choice)"
+        options: ["Multiply offline reward", "Free weapon draw", "Revive after losing to a boss", "Temporary speed boost", "Gift box dropping on the field"]
+        multi: true
+        default: ["Multiply offline reward", "Free weapon draw", "Revive after losing to a boss"]
+        depth: deep
+        used_by: [economy, monetization]
+      - field: monetization.interstitial_start
+        group: ads
+        q: "When do interstitials start?"
+        options: ["After 3–4 systems are unlocked", "Never", "From the start"]
+        default: "After 3–4 systems are unlocked"
+        depth: core
+        used_by: [economy, player-journey]
+      - field: monetization.remove_ads
+        group: ads
+        q: "Is there a remove-ads pack?"
+        options: ["Yes, removes interstitials, keeps opt-in rewarded ads", "Removes rewarded ads too (rewards granted directly)", "No"]
+        default: "Yes, removes interstitials, keeps opt-in rewarded ads"
+        depth: deep
+        used_by: [monetization]
+      - field: monetization.first_purchase
+        group: iap
+        q: "First-purchase pack?"
+        why: "Becomes the 'first purchase' milestone in player-journey."
+        options: ["High-value 0.99 USD pack, unlocked after the first Rebirth", "4.99 USD pack", "No dedicated pack"]
+        default: "High-value 0.99 USD pack, unlocked after the first Rebirth"
+        depth: deep
+        used_by: [monetization, player-journey]
+      - field: monetization.pass_vip
+        group: iap
+        q: "Battle pass and VIP?"
+        options: ["Both, as hooks", "Pass", "VIP", "Not yet"]
+        default: "Both, as hooks"
+        depth: core
+        used_by: [monetization, liveops]
+      - field: monetization.subscription
+        group: iap
+        q: "Monthly pack (monthly card, daily income)?"
+        options: ["Yes, monthly card with daily hard currency", "No"]
+        default: "Yes, monthly card with daily hard currency"
+        depth: deep
+        used_by: [monetization, economy]
+
+  # ------------------------------------------------------------------
+  - id: story
+    title: "Round 5 · Story and characters"
+    questions:
+      - field: story.hero
+        group: hero
+        q: "What species and job is the main character?"
+        options: free
+        default: ask
+        depth: core
+        used_by: [world-story]
+      - field: story.hero_personality
+        group: hero
+        q: "Main character's personality?"
+        options: ["Overconfident show-off", "Gentle, reluctantly brave", "Cool and quiet", free]
+        default: ask
+        depth: deep
+        used_by: [world-story]
+      - field: story.hero_want
+        group: hero
+        q: "What does the main character want (motivation)?"
+        why: "Drives each chapter and the in-story reason for Rebirth."
+        options: free
+        default: ask
+        depth: deep
+        used_by: [world-story]
+      - field: story.setting
+        group: world
+        q: "Where do the battles take place?"
+        why: "One region per chapter; decides the background list and chapter colors."
+        options: free
+        default: ask
+        depth: core
+        used_by: [world-story, art-audio-brief]
+      - field: story.enemy
+        group: world
+        q: "What is the enemy?"
+        options: ["Monsters", "Machines", "Natural disasters", "An intelligent faction"]
+        default: ask
+        depth: core
+        used_by: [world-story, progression]
+      - field: story.enemy_motive
+        group: world
+        q: "Why does the enemy attack?"
+        options: ["A mastermind, revealed over the chapters", "Nature thrown off balance", "A misunderstanding, reconciled in the end"]
+        default: "A mastermind, revealed over the chapters"
+        depth: deep
+        used_by: [world-story]
+      - field: story.companions_gameplay
+        group: cast
+        q: "Do companions have a gameplay role?"
+        options: ["Yes, as pets or helpers", "Story only"]
+        default: "Yes, as pets or helpers"
+        depth: core
+        used_by: [world-story, hero-system]
+      - field: story.cast_size
+        group: cast
+        q: "How many named characters at launch?"
+        options: ["4–6", "2–3", "8 or more"]
+        default: "4–6"
+        depth: deep
+        used_by: [world-story, art-audio-brief]
+      - field: story.amount
+        group: telling
+        q: "How much story is told?"
+        options: ["A short cutscene per chapter", "Setting only", "Lots of dialogue"]
+        default: "A short cutscene per chapter"
+        depth: core
+        used_by: [world-story, player-journey]
+      - field: story.rebirth_fiction
+        group: telling
+        q: "How is Rebirth explained in the story?"
+        options: ["Let the skill propose", free]
+        default: "Let the skill propose"
+        depth: core
+        used_by: [world-story, progression]
+      - field: story.ending
+        group: telling
+        q: "How does chapter 10 end?"
+        options: ["Victory, but a bigger threat looms (sets up season 2)", "Complete ending", "Let the skill propose"]
+        default: "Victory, but a bigger threat looms (sets up season 2)"
+        depth: deep
+        used_by: [world-story, liveops]
+
+  # ------------------------------------------------------------------
+  - id: production
+    title: "Round 6 · Market and operations"
+    questions:
+      - field: production.markets
+        group: market
+        q: "Launch markets?"
+        options: ["Global", "Southeast Asia first", "US and Europe first"]
+        default: ask
+        depth: core
+        used_by: [monetization, analytics]
+      - field: production.languages
+        group: market
+        q: "In-game languages at launch? (multiple choice)"
+        why: "Long languages (German, Vietnamese) need wider text boxes in the UI."
+        options: ["English", "Vietnamese", "Indonesian", "Thai", "Portuguese"]
+        multi: true
+        default: ["English"]
+        depth: core
+        used_by: [art-audio-brief, harness-handoff]
+      - field: production.timeline
+        group: ops
+        q: "Target timeline?"
+        options: ["Internal test in 4–6 weeks, soft launch in 3 months", "Soft launch within 6 weeks", free]
+        default: "Internal test in 4–6 weeks, soft launch in 3 months"
+        depth: deep
+        used_by: [harness-handoff, liveops]
+      - field: production.analytics_sdk
+        group: ops
+        q: "Analytics tool?"
+        options: ["Firebase Analytics", "GameAnalytics", "AppsFlyer with Firebase", free]
+        default: "Firebase Analytics"
+        depth: deep
+        used_by: [analytics, harness-handoff]
+      - field: production.save
+        group: ops
+        q: "Progress saving?"
+        options: ["Local save, cloud save later", "Cloud save in phase 1"]
+        default: "Local save, cloud save later"
+        depth: deep
+        used_by: [harness-handoff]

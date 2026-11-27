@@ -4,7 +4,8 @@
 Lõi không biết công thức của game: nó gọi một `model` (module Python) có các hàm dưới đây.
 `default_model.py` là model mặc định cho game bắn tự động có nâng cấp, rút/gộp, Rebirth.
 Skill 10 sao chép model vào $D/steps/10_sim/model.py rồi thay các chỗ đánh dấu [I]/PROPOSED bằng công thức của game.
-Bộ tham chiếu (scripts/ref.py) nếu có được nạp vào cfg["_ref"]; `model.sim_config` của bộ là giá trị nền.
+Bộ tham chiếu (scripts/ref.py) cùng kiểu game (`genre` trong sim_config, thiếu = kiểu mặc định) được nạp vào
+cfg["_ref"]; `model.sim_config` của bộ là giá trị nền. Không có bộ cùng kiểu thì nạp bộ khởi đầu starter/<genre>/.
 
 Model phải có:
   new_state(cfg)                 -> dict state ban đầu
@@ -33,7 +34,7 @@ import sys
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ref import load_manifest, open_pack, resolve_ref  # noqa: E402
+from ref import effective_manifest, genres, load_manifest, open_pack, resolve_ref  # noqa: E402
 
 
 def load_model(path):
@@ -114,7 +115,12 @@ def main():
     a = ap.parse_args()
     model = load_model(a.model)
     user = yaml.safe_load(open(a.config, encoding="utf-8")) if a.config else {}
-    manifest = load_manifest(open_pack(a.ref) if a.ref else resolve_ref())
+    genre = user.get("genre") or genres()["default"]
+    manifest = effective_manifest(load_manifest(open_pack(a.ref) if a.ref else resolve_ref()), genre)
+    if manifest.get("_starter"):
+        why = f"bộ {manifest['_reference_only']} khác kiểu game, chỉ để tham khảo" if manifest.get("_reference_only") \
+            else "không có bộ tham chiếu"
+        print(f"[sim] {why}; công thức/bảng còn thiếu lấy từ bộ khởi đầu {manifest['_root']} (PROPOSED)", file=sys.stderr)
     cfg = {}
     base = manifest.get("model", {}).get("sim_config") if manifest else None
     if base and os.path.isfile(os.path.join(manifest["_root"], base)):

@@ -10,6 +10,8 @@ skill của một game mẫu đã phân tích. Plugin không chứa bộ nào; n
   ref.py none [--repo .]      ghi "none": thiết kế không dùng bộ tham chiếu
   ref.py get <khóa.con>       in đường dẫn tuyệt đối của một mục (vd. model.rules_ref, tables.weapon)
   ref.py note <skill>         in đường dẫn skill_notes/<skill>.md nếu có
+  ref.py starter [--genre g]  in đường dẫn bộ khởi đầu của kiểu game (dùng khi không có bộ cùng kiểu)
+  ref.py check [<dir|zip>] [--genre g] [--sim] [--json]   kiểm tra bộ (scripts/ref_check.py)
 
 Thứ tự tìm: biến môi trường IDLE_REF -> design/.ref trong thư mục hiện tại -> không dùng.
 """
@@ -68,6 +70,41 @@ def load_manifest(root):
     return m
 
 
+PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def genres():
+    return yaml.safe_load(open(os.path.join(PLUGIN, "references", "genres.yaml"), encoding="utf-8"))
+
+
+def pack_genres(m):
+    """Danh sách kiểu game của bộ (thiếu = defense_shooter)."""
+    g = m.get("genre", "defense_shooter")
+    return g if isinstance(g, list) else [g]
+
+
+def starter_root(genre=None):
+    """Thư mục bộ khởi đầu của kiểu game (starter/<genre>/), None nếu kiểu đó không cần (model có sẵn công thức)."""
+    gs = genres()
+    rel = (gs["genres"].get(genre or gs["default"]) or {}).get("starter")
+    p = os.path.join(PLUGIN, rel) if rel else None
+    return p if p and os.path.isfile(os.path.join(p, MANIFEST)) else None
+
+
+def effective_manifest(m, genre=None):
+    """Bộ mà simulator dùng cho model: bộ của người dùng nếu cùng kiểu game, không thì bộ khởi đầu của kiểu
+    (rules.md §1.6: bộ khác kiểu chỉ để tham khảo). Trả về {} nếu không có gì."""
+    genre = genre or genres()["default"]
+    if m and genre in pack_genres(m):
+        return m
+    st = load_manifest(starter_root(genre))
+    if st:
+        st["_starter"] = True
+        if m:
+            st["_reference_only"] = m.get("name", m["_root"])
+    return st
+
+
 def ref_get(m, dotted):
     """Đường dẫn tuyệt đối của một mục trong bản kê, None nếu không có."""
     cur = m
@@ -82,6 +119,10 @@ def ref_get(m, dotted):
 
 
 def main():
+    if sys.argv[1:2] == ["check"]:
+        import ref_check
+        sys.argv = [sys.argv[0]] + sys.argv[2:]
+        return ref_check.main()
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("path")
@@ -90,6 +131,7 @@ def main():
     x = sub.add_parser("none"); x.add_argument("--repo", default=".")
     x = sub.add_parser("get"); x.add_argument("key")
     x = sub.add_parser("note"); x.add_argument("skill")
+    x = sub.add_parser("starter"); x.add_argument("--genre")
     a = ap.parse_args()
 
     if a.cmd in ("set", "none"):
@@ -100,9 +142,22 @@ def main():
             if not root:
                 sys.exit(f"Không thấy {MANIFEST} trong {a.path}")
             val = root
+            import ref_check
+            rep, _ = ref_check.check(root)
+            for r in rep.errors:
+                print(f"ERR  {r['what']}: {r['detail']}", file=sys.stderr)
+            if rep.errors:
+                print("Bộ có lỗi; chạy `ref.py check` để xem đủ.", file=sys.stderr)
         with open(os.path.join(a.repo, "design", ".ref"), "w", encoding="utf-8") as f:
             f.write(val + "\n")
         print(val)
+        return
+
+    if a.cmd == "starter":
+        p = starter_root(a.genre)
+        if not p:
+            sys.exit(1)
+        print(p)
         return
 
     root = resolve_ref()

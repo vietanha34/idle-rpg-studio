@@ -9,6 +9,7 @@ genres:
     label: "Bắn phòng thủ (trạm bắn tự động, địch tiến theo wave)"
     sim_model: scripts/default_model.py
     sim_config: templates/sim/sim_config.yaml
+    starter: starter/defense_shooter      # rules_ref.py + bảng PROPOSED khi không có bộ tham chiếu cùng kiểu
     notes: null                       # SKILL.md viết sẵn cho kiểu này
     terms: {}
 
@@ -16,6 +17,7 @@ genres:
     label: "Cạn tài nguyên (chặt cây, đào mỏ, khai thác hết khu này sang khu khác)"
     sim_model: scripts/depletion_model.py
     sim_config: templates/sim/sim_config_depletion.yaml
+    starter: null                         # model đã có công thức mặc định đọc từ khối depletion: của sim_config
     notes: references/genres/resource_depletion.md
     skip_questions: [gameplay.combat, gameplay.enemy_flow, gameplay.lose_condition]
     terms:                            # đọc SKILL.md theo nghĩa bên phải
@@ -32,3 +34,22 @@ genres:
       "tốc bắn": "tốc độ khai thác"
       "thua level": "không có thua; 'kẹt' = khai thác một khu quá lâu"
       "căn cứ": "trạm của người chơi"
+
+  hero_squad:
+    label: "Đội anh hùng (đội 5 anh hùng tự đánh qua stage, lên cấp, triệu hồi, lên sao)"
+    sim_model: scripts/squad_model.py
+    sim_config: templates/sim/sim_config_squad.yaml
+    starter: null                         # model đã có công thức mặc định đọc từ khối squad: của sim_config
+    notes: references/genres/hero_squad.md
+    skip_questions: [gameplay.enemy_flow]
+    terms:
+      "vũ khí": "anh hùng (hoặc trang bị, nếu gameplay.hero_growth có trang bị)"
+      "rút vũ khí / gacha": "triệu hồi anh hùng"
+      "gộp vũ khí": "lên sao bằng bản trùng"
+      "bậc vũ khí": "độ hiếm (R, SR, SSR) và sao"
+      "đơn vị bắn": "anh hùng trong đội (tối đa 5)"
+      "DPS / sức mạnh": "sức mạnh đội (tổng sức mạnh 5 anh hùng mạnh nhất)"
+      "nâng cấp sức mạnh / tốc bắn / thu nhập": "lên cấp anh hùng (vàng + kinh nghiệm)"
+      "Rebirth": "không có mặc định; thay bằng trần cấp theo sao và rương AFK"
+      "offline": "rương AFK (vàng, kinh nghiệm, ngọc theo stage cao nhất, tối đa 12 giờ)"
+      "thua level": "thua trận: đánh lại stage trước để farm, thử lại sau khi mạnh hơn"

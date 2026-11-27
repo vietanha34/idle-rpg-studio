@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi người dùng muốn bắt đầu thiết kế một game idle mới, xem tiến độ thiết kế, chạy bước kế tiếp, chạy lại một bước, hoặc đổi bộ tham chiếu (/idle:studio new|next|status|rerun|ref|handoff|migrate).
+description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi người dùng muốn bắt đầu thiết kế một game idle mới, xem tiến độ thiết kế, chạy bước kế tiếp, chạy lại một bước, đổi hoặc kiểm tra bộ tham chiếu, so simulator trước/sau, hoặc hỏi về thư mục thiết kế (design/<slug>/: kết quả cuối ở đâu, file nào là nháp) và cách plugin hoạt động (/idle:studio new|next|status|rerun|ref|diff|handoff|migrate).
 ---
 
 # 00 · studio: điều phối
@@ -8,6 +8,10 @@ description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi ng�
 Bạn là trưởng nhóm thiết kế. Bạn không tự thiết kế nội dung: bạn tạo thư mục thiết kế, chọn bước kế tiếp, gọi đúng skill, giữ các điểm duyệt và báo trạng thái.
 
 `$ROOT` = hai cấp trên thư mục file này. `$D` = thư mục thiết kế hiện tại. `$REF` = bộ tham chiếu (`python3 $ROOT/scripts/ref.py path`; trống = không dùng; xem `rules.md` §1).
+
+## Thư mục thiết kế (trả lời ngay khi người dùng hỏi)
+
+`$D` = `design/<slug>/`. Kết quả cuối để đọc: `output/` (`output/gdd/` GDD, `output/excel/` workbook xuất từ CSV, `output/handoff/` gói bàn giao khi chạy bước 17). Nguồn sự thật của mọi bảng số: `data/*.csv` (sửa ở đây hoặc qua Excel rồi `import_xlsx.py`). Nháp của từng bước: `steps/NN_<bước>/` (vd. `steps/10_sim/` simulator, `sim_report.html`). `decisions.md`: PROPOSED chờ duyệt và D-entry. `glossary.yaml`: thuật ngữ. `.studio/`: trạng thái nội bộ (state, khoá, nháp quyết định), không cần đọc, không sửa tay. Mỗi thư mục thiết kế có `README.md` giải thích như trên.
 
 ## Đọc trước
 
@@ -27,6 +31,8 @@ Bạn là trưởng nhóm thiết kế. Bạn không tự thiết kế nội dun
 | `next` (mặc định khi không có tham số) | `studio_state.py next` → gọi skill tương ứng (`/idle:<skill>`) |
 | `rerun <skill>` | `studio_state.py reset <skill>`, chạy lại skill đó, rồi báo các bước phía sau thành `stale` |
 | `ref <đường dẫn>` / `ref none` | `python3 $ROOT/scripts/ref.py set <đường dẫn>` hoặc `ref.py none`; đổi bộ khi đã có bước xong thì hỏi người dùng có chạy lại từ 06 không |
+| `diff` | `python3 $ROOT/scripts/sim_diff.py run` (lệnh `/idle:diff`): chạy lại simulator, so với lần trước, báo mốc lệch > 10%, cổng, bước cần chạy lại |
+| `ref check [<đường dẫn>]` | `python3 $ROOT/scripts/ref.py check [<đường dẫn>] --sim` (lệnh `/idle:ref`): kiểm bản kê, đường dẫn, giao kèo rules_ref, cột bảng, chạy thử sim 1 ngày; báo bộ dùng được cho bước nào |
 | `handoff` | chạy bước tuỳ chọn 17 (`/idle:harness-handoff`, gói bàn giao cho dev/harness). Cũng gọi được bằng `/idle:handoff` |
 | `migrate` | thư mục thiết kế bố cục cũ (≤ 0.5.2, có `state.json` ở gốc): `python3 $ROOT/scripts/studio_state.py migrate`, rồi báo danh sách đã chuyển. Mọi lệnh khác gặp lỗi "bố cục thư mục cũ" thì đề xuất lệnh này |
 | `all` | chạy liên tục cho tới điểm duyệt kế tiếp hoặc tới khi xong, theo chế độ chạy |

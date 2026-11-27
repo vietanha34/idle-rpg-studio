@@ -7,6 +7,10 @@ description: Phỏng vấn người dùng về phong cách chơi, phạm vi, ki�
 
 `$ROOT` = hai cấp trên thư mục file này. `$D` = thư mục thiết kế hiện tại (`design/.current`). `$REF` = bộ tham chiếu (`python3 $ROOT/scripts/ref.py path`).
 
+## Ngôn ngữ
+
+Nhận ngôn ngữ từ các tin nhắn của người dùng. Tiếng Anh: đọc `$ROOT/references/interview.en.yaml` thay cho `interview.yaml` ở mọi chỗ dưới đây và hỏi bằng tiếng Anh ("(Đề xuất)" → "(Recommended)"; lựa chọn khớp theo vị trí, ví dụ "Theo bộ tham chiếu" ↔ "Per reference pack"). Khóa của answers.yaml giữ nguyên; giá trị ghi đúng nhãn của file ngôn ngữ đã dùng, và ghi `meta.language: en|vi` trong answers.yaml.
+
 ## Đọc trước
 
 `$ROOT/references/rules.md`, `$ROOT/references/studio_defaults.yaml`, `$ROOT/references/interview.yaml`, `$ROOT/references/handbook.md` (mục "Sáu khối").
@@ -18,7 +22,7 @@ Nếu `$D/steps/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ h
 2. **Kiểu game** (vòng `genre`): lựa chọn theo `label` trong `$ROOT/references/genres.yaml`. Ghi `gameplay.genre` = id của kiểu. Từ đây bỏ mọi câu nằm trong `skip_questions` của kiểu đó, và đọc ghi chú `notes` của kiểu (mục `## interview`). Không chắc kiểu nào thì chọn kiểu gần nhất và ghi D-entry.
 3. **Bộ tham chiếu** (vòng `reference` của `interview.yaml`), trước mọi câu khác:
    - `python3 $ROOT/scripts/ref.py show`. Đã có bộ: lựa chọn đầu là "Giữ bộ đang dùng: <name> (Đề xuất)".
-   - Người dùng đưa đường dẫn (thư mục hoặc zip): chạy `python3 $ROOT/scripts/ref.py set <đường dẫn>` ở gốc repo game. Lỗi "Không thấy ref.yaml" thì báo và hỏi lại. Xong thì đọc `ref.yaml`, file `rules` và `ref.py note interview` của bộ.
+   - Người dùng đưa đường dẫn (thư mục hoặc zip): chạy `python3 $ROOT/scripts/ref.py set <đường dẫn>` ở gốc repo game. Lỗi "Không thấy ref.yaml" thì báo và hỏi lại. `set` in dòng `ERR` nếu bộ có lỗi: chạy `python3 $ROOT/scripts/ref.py check` (thêm `--genre <gameplay.genre>` khi đã biết), tóm tắt lỗi cho người dùng và hỏi dùng tiếp hay sửa bộ trước. Xong thì đọc `ref.yaml`, file `rules` và `ref.py note interview` của bộ.
    - Không dùng: `python3 $ROOT/scripts/ref.py none`; bỏ các câu con `reference.*`; ở các câu sau, bỏ lựa chọn "Theo bộ tham chiếu".
    - So `genre` của bộ (dòng `genre:` trong `ref.py show`) với `gameplay.genre`. Khác nhau: nói rõ bộ chỉ dùng được như "Chỉ tham khảo" (`references/rules.md` §1.6), đề xuất đổi sang bộ cùng kiểu nếu người dùng có.
    - Hỏi tiếp `reference.strictness` và (chế độ sâu) `reference.borrow`.
@@ -40,8 +44,8 @@ Nếu `$D/steps/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ h
    - **Đào sâu câu tự do**: với mỗi câu trả lời tự nhập ngắn hơn 8 từ hoặc chung chung ("vui", "hay"), hỏi thêm đúng một câu "cụ thể hơn: ví dụ một khoảnh khắc trong game?" kèm 3 gợi ý.
    - Cuối mỗi vòng, tóm lại 2–3 dòng điều vừa chốt; người dùng sửa thì sửa ngay.
 7. **Dò mâu thuẫn**: sau vòng 6, tìm tối đa 3 chỗ mâu thuẫn (ví dụ phiên 2–5 phút nhưng muốn truyện nhiều lời thoại; áp lực kiếm tiền "nhẹ" nhưng muốn VIP mạnh) và hỏi lại.
-8. **Ghi `answers.yaml`**: đúng các `field` trong `interview.yaml` (dạng lồng nhau `fantasy: {player_role: ...}`), thêm `meta: {date, idea_text, depth, _defaulted: [...], studio_changed: [...]}`. Trường người dùng chọn mặc định vẫn ghi giá trị cụ thể.
-9. **Viết `brief.md`** (1 trang, tiếng Việt):
+8. **Ghi `answers.yaml`**: đúng các `field` trong `interview.yaml` (dạng lồng nhau `fantasy: {player_role: ...}`), thêm `meta: {date, language, idea_text, depth, _defaulted: [...], studio_changed: [...]}`. Trường người dùng chọn mặc định vẫn ghi giá trị cụ thể.
+9. **Viết `brief.md`** (1 trang, theo ngôn ngữ của người dùng):
    - Kiểu game (`gameplay.genre`) và một câu fantasy; 3 trụ cột trải nghiệm; người chơi mục tiêu; phiên chơi tiêu biểu.
    - Sáu khối (handbook): đại lượng sức mạnh dự kiến, kiểu đường cong (bám bộ tham chiếu nếu có), trục nhân vật, gacha, rebirth, bảng tách code.
    - Phạm vi phase 1 (`production.phase1_scope`) và những điều **không làm** (`production.phase1_out`, `fantasy.anti_goals`).
