@@ -7,7 +7,7 @@ ERROR (chặn): mục `originality` trong ref.yaml của bộ tham chiếu (bann
 label_columns trong bảng của data_dirs); mục banned_extra trong glossary.yaml.
 WARN: thuật ngữ ở cột trái glossary (tên gốc của game tham chiếu) xuất hiện ngoài cột _source.
 Bỏ qua: cột _source trong CSV, phần ghi nguồn (`nguồn: ...`, source_patterns), glossary.yaml, decisions.md,
-state.json, exports/, sim/out/.
+.studio/, output/excel/, steps/10_sim/out/.
 """
 import argparse
 import csv
@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from studio_state import resolve_design  # noqa: E402
 from ref import load_manifest, resolve_ref  # noqa: E402
 
-SKIP_FILES = {"glossary.yaml", "decisions.md", "state.json"}
-SKIP_DIRS = {"exports", os.path.join("sim", "out"), ".git"}
+SKIP_FILES = {"glossary.yaml", "decisions.md", "state.json", "README.md"}
+SKIP_DIRS = {"output/excel", "steps/10_sim/out", ".studio", ".git"}
 TEXT_EXT = {".md", ".csv", ".yaml", ".yml", ".json", ".txt", ".py", ".cs"}
 
 

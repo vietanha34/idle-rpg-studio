@@ -3,7 +3,7 @@
 Mọi skill trong plugin đọc file này trước khi làm việc. Khi file này và một SKILL.md khác nhau, file này thắng; khi người dùng nói khác trong phiên, người dùng thắng.
 
 - `$ROOT` = thư mục gốc plugin (hai cấp trên thư mục của SKILL.md đang chạy).
-- `$D` = thư mục thiết kế của game đang làm, mặc định `design/<slug>/` trong repo của game (đọc `design/.current` để biết slug).
+- `$D` = thư mục thiết kế của game đang làm, mặc định `design/<slug>/` trong repo của game (đọc `design/.current` để biết slug). Bố cục: `output/` (kết quả cuối: `gdd/`, `excel/`, `handoff/`), `data/` (CSV, nguồn sự thật), `steps/NN_<bước>/` (nháp của từng bước), `decisions.md`, `glossary.yaml`, `.studio/` (state.json, khoá, nháp quyết định). Không tạo thư mục khác ở gốc `$D`.
 - `$REF` = bộ tham chiếu đang dùng: `python3 $ROOT/scripts/ref.py path` (trống = không dùng).
 
 ## 1. Bộ tham chiếu
@@ -15,7 +15,7 @@ Khi có `$REF`:
 1. Đọc `$REF/ref.yaml` (bản kê). `python3 $ROOT/scripts/ref.py show` in tóm tắt.
 2. Đọc file `rules` của bộ (quy tắc riêng: thứ tự nguồn, cách ghi nguồn, nhãn tin cậy). Nó bổ sung cho file này.
 3. Mỗi skill đọc `$REF/<notes_dir>/<skill>.md` nếu có (`ref.py note <skill>` in đường dẫn). Về **dữ liệu của game mẫu** (file nguồn, số giữ nguyên, cột cần chép, luật cơ chế), ghi chú thắng SKILL.md. Về **quy trình** (thứ tự bước, file được ghi, nháp decisions, chế độ chạy song song, cổng), SKILL.md và file này thắng.
-4. Mức bám theo `reference.strictness` trong `$D/01_vision/answers.yaml`:
+4. Mức bám theo `reference.strictness` trong `$D/steps/01_vision/answers.yaml`:
    - **Giữ nguyên**: công thức và hằng số lấy nguyên từ bộ, không làm tròn, đổi tỉ lệ hay "cải tiến". Muốn đổi thì ghi D-entry đề xuất và hỏi người dùng.
    - **Giữ khung**: giữ cấu trúc công thức và bảng; được chỉnh số, mỗi số chỉnh có D-entry.
    - **Chỉ tham khảo**: lấy ý tưởng; mọi số là của game, ghi PROPOSED kèm lý do.
@@ -48,10 +48,10 @@ Dùng nhãn của bộ tham chiếu nếu bộ có. Mặc định: ✅ đã đ�
 
 ## 6. Dữ liệu và trao đổi giữa skill
 
-- CSV trong `$D/data/` là nguồn sự thật cho mọi bảng số. File `.xlsx` trong `$D/exports/` sinh bằng `scripts/export_xlsx.py`, không sửa tay; nếu người dùng sửa Excel thì chạy `scripts/import_xlsx.py` để đọc ngược và xem khác biệt trước khi ghi.
+- CSV trong `$D/data/` là nguồn sự thật cho mọi bảng số. File `.xlsx` trong `$D/output/excel/` sinh bằng `scripts/export_xlsx.py`, không sửa tay; nếu người dùng sửa Excel thì chạy `scripts/import_xlsx.py` để đọc ngược và xem khác biệt trước khi ghi.
 - Schema mọi bảng nằm trong `$ROOT/templates/schemas.yaml`. Bảng mới phải thêm schema trước khi ghi.
 - Sau khi ghi xong, skill chạy `python3 $ROOT/scripts/studio_state.py done <skill> --design $D` để ghi hash đầu ra; skill 00 dùng hash để đánh dấu bước lỗi thời.
-- Không đổi số của một bước đã chốt (`state.json` status `done` và đã duyệt). Bước sau chỉ làm được khi đổi số bước trước → dừng, ghi D-entry, hỏi người dùng.
+- Không đổi số của một bước đã chốt (`.studio/state.json` status `done` và đã duyệt). Bước sau chỉ làm được khi đổi số bước trước → dừng, ghi D-entry, hỏi người dùng.
 
 ## 7. Cách hỏi người dùng
 
@@ -63,7 +63,7 @@ Dùng nhãn của bộ tham chiếu nếu bộ có. Mặc định: ✅ đã đ�
 
 `$D/decisions.md` có hai phần: "PROPOSED chờ duyệt" (đầu file) và "D-entry" (đánh số D-001, D-002...). Mỗi D-entry: ngày, skill, quyết định, lý do, nguồn, ai duyệt.
 
-**Skill không ghi thẳng vào `decisions.md`.** Mọi chỗ SKILL.md nói "ghi vào decisions.md" nghĩa là ghi vào nháp `$D/decisions/<skill>.md` theo mẫu `$D/decisions/_mau.md.txt`:
+**Skill không ghi thẳng vào `decisions.md`.** Mọi chỗ SKILL.md nói "ghi vào decisions.md" nghĩa là ghi vào nháp `$D/.studio/decisions/<skill>.md` theo mẫu `$D/.studio/decisions/_mau.md.txt`:
 
 ```markdown
 ## PROPOSED
@@ -73,19 +73,19 @@ Dùng nhãn của bộ tham chiếu nếu bộ có. Mặc định: ✅ đã đ�
 - 2026-11-27 · arsenal · giữ 13 bậc · theo bộ tham chiếu · <nguồn> · chờ duyệt
 ```
 
-D-entry trong nháp không ghi số. `studio_state.py done <skill>` gộp nháp của bước đó vào `decisions.md` (có khoá file), đánh số D-xxx tiếp theo, rồi chuyển nháp vào `decisions/merged/`. Nhờ vậy nhiều bước chạy song song không ghi đè hay trùng số của nhau.
+D-entry trong nháp không ghi số. `studio_state.py done <skill>` gộp nháp của bước đó vào `decisions.md` (có khoá file), đánh số D-xxx tiếp theo, rồi chuyển nháp vào `.studio/decisions/merged/`. Nhờ vậy nhiều bước chạy song song không ghi đè hay trùng số của nhau.
 
 ## 9. Chạy song song
 
 Khi skill chạy như một subagent (skill 00 giao ở chế độ `parallel` hoặc `max`):
 
 - Không hỏi người dùng. Gặp chỗ cần người dùng quyết định: chọn lựa chọn đề xuất, ghi D-entry "chờ duyệt", và nêu trong báo cáo cuối.
-- Chỉ ghi các file trong `writes` của bước mình (`pipeline.yaml`) và nháp `decisions/<skill>.md`. Không sửa file của bước khác; thấy cần sửa thì nêu trong báo cáo.
+- Chỉ ghi các file trong `writes` của bước mình (`pipeline.yaml`) và nháp `.studio/decisions/<skill>.md`. Không sửa file của bước khác; thấy cần sửa thì nêu trong báo cáo.
 - Xong thì chạy `studio_state.py done <skill>` và trả về báo cáo 5–10 dòng: file đã ghi, số PROPOSED mới, rủi ro, việc cần người dùng.
 
 ## 10. Kiểu game
 
-`gameplay.genre` trong `$D/01_vision/answers.yaml` (thiếu = `default` của `$ROOT/references/genres.yaml`, tức bắn phòng thủ). SKILL.md viết bằng thuật ngữ của kiểu bắn phòng thủ. Với kiểu khác:
+`gameplay.genre` trong `$D/steps/01_vision/answers.yaml` (thiếu = `default` của `$ROOT/references/genres.yaml`, tức bắn phòng thủ). SKILL.md viết bằng thuật ngữ của kiểu bắn phòng thủ. Với kiểu khác:
 
 1. Đọc SKILL.md theo bảng `terms` của kiểu (ví dụ "kẻ địch" = nút tài nguyên, "loại đạn" = kiểu khai thác). Tên cột trong schema giữ nguyên.
 2. Đọc file `notes` của kiểu, mục `## <skill>`. Về cơ chế của kiểu game, ghi chú này thắng SKILL.md; về quy trình, SKILL.md thắng.

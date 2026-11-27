@@ -1,7 +1,7 @@
 """Model mặc định cho sim_core: game bắn tự động có ba nâng cấp (sức mạnh, tốc bắn, thu nhập),
 rút và gộp vũ khí, Rebirth lấy tiền Rebirth mua nâng cấp vĩnh viễn, thu nhập offline.
 
-Mọi công thức gọi `rules_ref.py` của game ($D/06_formulas/, do skill 06 viết). Chưa có thì dùng
+Mọi công thức gọi `rules_ref.py` của game ($D/steps/06_formulas/, do skill 06 viết). Chưa có thì dùng
 `model.rules_ref` của bộ tham chiếu ($REF/ref.yaml). Bảng vũ khí và wave lấy từ CSV của game; thiếu
 thì dùng `tables.weapon` / `tables.wave` của bộ tham chiếu (đổi tên cột theo `columns` trong ref.yaml).
 

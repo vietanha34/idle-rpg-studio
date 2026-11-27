@@ -10,7 +10,7 @@ description: Xây kho vũ khí cho game Idle RPG: bậc, loại đạn, chỉ s�
 ## Đọc trước
 
 - `$ROOT/references/rules.md`, `$ROOT/references/handbook.md` (khối 4).
-- `$D/01_vision/answers.yaml` (`progression.weapon_acquire`, `progression.grade_count`, `progression.weapon_identity`, `fantasy.core_feeling`), `$D/02_story/world.md`, `$D/glossary.yaml`.
+- `$D/steps/01_vision/answers.yaml` (`progression.weapon_acquire`, `progression.grade_count`, `progression.weapon_identity`, `fantasy.core_feeling`), `$D/steps/02_story/world.md`, `$D/glossary.yaml`.
 - Bộ tham chiếu (nếu có): ghi chú `python3 $ROOT/scripts/ref.py note arsenal` và các file ghi chú đó chỉ tới.
 
 ## Các bước
@@ -24,13 +24,13 @@ description: Xây kho vũ khí cho game Idle RPG: bậc, loại đạn, chỉ s�
    - Hiệu ứng mới (cháy, làm chậm, tách đạn...) là PROPOSED: ghi `trigger`, `chance_pct`, `cooldown_s`, `value_base`, `value_per_level`, `stack_rule`, `cap` và lý do; đưa vào `decisions.md`.
    - Mỗi hiệu ứng có `vfx_hint` và `sfx_hint` để skill 14 dùng.
 4. **Gacha**: `data/Gacha.csv` một dòng mỗi pool (thường, quảng cáo, tuần...): giá, tiền, `rates` dạng `grade:pct;...` cộng 100, bảo đảm, pity. Có bộ tham chiếu thì chép luật của bộ.
-5. **Ghi** `data/Grade.csv`, `Weapon.csv`, `Skill.csv`, `Effect.csv`, `Gacha.csv` theo schema; `05_arsenal/arsenal.md`: bảng tóm tắt theo bậc, DPS và DPS boss mỗi bậc (🔵 = atk / speed), quy luật cân bằng, luật gộp.
+5. **Ghi** `data/Grade.csv`, `Weapon.csv`, `Skill.csv`, `Effect.csv`, `Gacha.csv` theo schema; `steps/05_arsenal/arsenal.md`: bảng tóm tắt theo bậc, DPS và DPS boss mỗi bậc (🔵 = atk / speed), quy luật cân bằng, luật gộp.
 6. Chạy `python3 $ROOT/scripts/validate.py --table Grade Weapon Skill Effect Gacha`. Có bộ tham chiếu: mỗi dòng Weapon có `_source` trỏ bảng của bộ phải có `atk_damage`, `atk_speed`, `atk_boss` bằng đúng bảng gốc (viết đoạn Python ngắn so cột, in dòng lệch).
-7. `python3 $ROOT/scripts/originality_scan.py --path $D/data $D/05_arsenal`, `python3 $ROOT/scripts/export_xlsx.py --book Arsenal`, `python3 $ROOT/scripts/studio_state.py done arsenal`.
+7. `python3 $ROOT/scripts/originality_scan.py --path $D/data $D/steps/05_arsenal`, `python3 $ROOT/scripts/export_xlsx.py --book Arsenal`, `python3 $ROOT/scripts/studio_state.py done arsenal`.
 
 ## Đầu ra
 
-`$D/data/{Grade,Weapon,Skill,Effect,Gacha}.csv`, `$D/05_arsenal/arsenal.md`, `$D/exports/Arsenal.xlsx` (sheet Weapon, Grade, Skill, Effect, Gacha; dòng PROPOSED tô vàng).
+`$D/data/{Grade,Weapon,Skill,Effect,Gacha}.csv`, `$D/steps/05_arsenal/arsenal.md`, `$D/output/excel/Arsenal.xlsx` (sheet Weapon, Grade, Skill, Effect, Gacha; dòng PROPOSED tô vàng).
 
 ## Cổng
 

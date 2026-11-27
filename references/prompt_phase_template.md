@@ -9,7 +9,7 @@ Nếu bộ tham chiếu có `prompt_template` (`ref.py get prompt_template`), d�
 
 ## Source of truth
 `<pack path>/` holds the design and, if used, the reference pack. Read before you write code:
-- `gdd/<NN>_<tab>.md`: <what for>. ...
+- `output/gdd/<NN>_<tab>.md`: <what for>. ...
 - `data/phase<N>/*.csv`: every number for this phase.
 - `reference_model/rules_ref.py` + `cases.json`: executable formulas; parity tests must match.
 - Reference source for each mechanic: `<reference file>` §<x> (<function or table>), ...
@@ -22,7 +22,7 @@ Name mapping (`START_HERE.md`): <reference term> = <game term>, ...
 - Do NOT change any earlier-phase formula or number: <list files>. All existing tests must still pass.
 - Copy the tables you use into `data/phase<N>/`, byte for byte. Extend `tools/gen_balance.py` and add parity tests like earlier phases.
 - Currencies stay <list>. No new currency.
-- Never ship names, display text or asset keys of the reference game. Use the names in `START_HERE.md` and art per `art/art_bible.md`.
+- Never ship names, display text or asset keys of the reference game. Use the names in `START_HERE.md` and art per `steps/14_art/art_bible.md`.
 - Ads and IAP: hooks only unless this phase says otherwise. Every ad or paid path goes through `RewardRouter.Grant(reward)` and is disabled by a config flag.
 - A constant the pack does not have: search the reference files listed above first. If not found, make it a named config value, pick a start value, log it as **PROPOSED — needs approval** with where the real value may live, list it at the top of the report.
 - If a feature can only be built by changing an earlier number or rule, stop and ask.
@@ -36,7 +36,7 @@ Source: <files + sections>.
 - Unlock: <ContentsOpen row, unlock rule>.
 - Rules: <bullets, each with its source>.
 - UI: <what the player sees>.
-- Analytics: <events from ops/events.csv>.
+- Analytics: <events from steps/13_analytics/events.csv>.
 - Tests: <list of concrete cases>.
 
 ## Task 2: ...

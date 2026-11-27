@@ -3,7 +3,7 @@
 
 Lõi không biết công thức của game: nó gọi một `model` (module Python) có các hàm dưới đây.
 `default_model.py` là model mặc định cho game bắn tự động có nâng cấp, rút/gộp, Rebirth.
-Skill 10 sao chép model vào $D/sim/model.py rồi thay các chỗ đánh dấu [I]/PROPOSED bằng công thức của game.
+Skill 10 sao chép model vào $D/steps/10_sim/model.py rồi thay các chỗ đánh dấu [I]/PROPOSED bằng công thức của game.
 Bộ tham chiếu (scripts/ref.py) nếu có được nạp vào cfg["_ref"]; `model.sim_config` của bộ là giá trị nền.
 
 Model phải có:

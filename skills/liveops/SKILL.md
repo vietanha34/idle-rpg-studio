@@ -10,22 +10,22 @@ description: Lập kế hoạch LiveOps 12 tuần cho game Idle RPG: nhiệm v�
 ## Đọc trước
 
 - `$ROOT/references/rules.md`.
-- `$D/08_economy/economy.md`, `$D/data/Pass.csv`, `IAPPacks.csv`, `$D/journey/journey.md`, `$D/02_story/chapters.csv`.
+- `$D/steps/08_economy/economy.md`, `$D/data/Pass.csv`, `IAPPacks.csv`, `$D/steps/11_journey/journey.md`, `$D/steps/02_story/chapters.csv`.
 - Bộ tham chiếu (nếu có): ghi chú `python3 $ROOT/scripts/ref.py note liveops` và các file ghi chú đó chỉ tới.
 
 ## Các bước
 
 1. **Nhiệm vụ** (`data/MissionInfo.csv`): ngày, tuần, mùa, thành tựu; mục tiêu theo hành động của game. Có bộ tham chiếu thì chép cấu trúc và số nhiệm vụ của bộ.
 2. **Mùa pass**: độ dài mùa, XP/level từ `Pass.csv`.
-3. **Sự kiện** (`data/EventInfo.csv` + `ops/LiveOpsCalendar.csv`): 12 tuần đầu sau ra mắt. Mỗi sự kiện: tuần, loại (sự kiện một lần, tháp, xếp hạng, nhân đôi phần thưởng, thử thách boss...), thời lượng, phần thưởng, tiền cứng thêm vào kinh tế, offer kèm (sku). Chủ đề gắn với chương/nhân vật.
+3. **Sự kiện** (`data/EventInfo.csv` + `steps/12_liveops/LiveOpsCalendar.csv`): 12 tuần đầu sau ra mắt. Mỗi sự kiện: tuần, loại (sự kiện một lần, tháp, xếp hạng, nhân đôi phần thưởng, thử thách boss...), thời lượng, phần thưởng, tiền cứng thêm vào kinh tế, offer kèm (sku). Chủ đề gắn với chương/nhân vật.
 4. **Giữ chân**: điểm danh 7 ngày, chuỗi ngày, trần offline, thông báo đẩy (khi đầy offline, khi sự kiện mở, khi pass sắp hết), phần thưởng quay lại (từ skill 11).
-5. **Kiểm kinh tế**: thêm tiền cứng của sự kiện vào `sim/profiles.yaml` (khóa `hard_per_day` theo tuần trung bình) rồi chạy lại simulator (lệnh ở skill 10). Không mốc nào được lệch thêm quá ±20%; lệch thì giảm phần thưởng sự kiện (số PROPOSED), không đổi số có nguồn.
-6. `ops/liveops.md`: lịch 12 tuần dạng bảng, nguyên tắc chọn sự kiện, quy trình vận hành một sự kiện (chuẩn bị, remote config, theo dõi KPI).
+5. **Kiểm kinh tế**: thêm tiền cứng của sự kiện vào `steps/10_sim/profiles.yaml` (khóa `hard_per_day` theo tuần trung bình) rồi chạy lại simulator (lệnh ở skill 10). Không mốc nào được lệch thêm quá ±20%; lệch thì giảm phần thưởng sự kiện (số PROPOSED), không đổi số có nguồn.
+6. `steps/12_liveops/liveops.md`: lịch 12 tuần dạng bảng, nguyên tắc chọn sự kiện, quy trình vận hành một sự kiện (chuẩn bị, remote config, theo dõi KPI).
 7. `python3 $ROOT/scripts/validate.py --table MissionInfo LiveOpsCalendar`, `python3 $ROOT/scripts/export_xlsx.py --book LiveOps`, `python3 $ROOT/scripts/studio_state.py done liveops`.
 
 ## Đầu ra
 
-`$D/ops/LiveOpsCalendar.csv`, `ops/liveops.md`, `$D/data/MissionInfo.csv`, `EventInfo.csv`, `$D/exports/LiveOps.xlsx`.
+`$D/steps/12_liveops/LiveOpsCalendar.csv`, `steps/12_liveops/liveops.md`, `$D/data/MissionInfo.csv`, `EventInfo.csv`, `$D/output/excel/LiveOps.xlsx`.
 
 ## Cổng
 

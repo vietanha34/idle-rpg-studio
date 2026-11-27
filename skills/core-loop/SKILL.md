@@ -10,7 +10,7 @@ description: Chốt đại lượng sức mạnh, vẽ vòng chơi phút/giờ/n
 ## Đọc trước
 
 - `$ROOT/references/rules.md`, `$ROOT/references/handbook.md` (sáu khối, mục tiêu nhịp).
-- `$D/01_vision/answers.yaml`, `brief.md`, `$D/02_story/chapters.csv`, `$D/glossary.yaml`.
+- `$D/steps/01_vision/answers.yaml`, `brief.md`, `$D/steps/02_story/chapters.csv`, `$D/glossary.yaml`.
 - Bộ tham chiếu (nếu có): ghi chú `python3 $ROOT/scripts/ref.py note core-loop` và các file ghi chú đó chỉ tới.
 
 ## Các bước
@@ -25,7 +25,7 @@ description: Chốt đại lượng sức mạnh, vẽ vòng chơi phút/giờ/n
 
 ## Đầu ra
 
-- `$D/03_loop/core_loop.md`: đại lượng sức mạnh, 3 vòng + sơ đồ, chế độ, luật mở, bảng dự đoán nhịp.
+- `$D/steps/03_loop/core_loop.md`: đại lượng sức mạnh, 3 vòng + sơ đồ, chế độ, luật mở, bảng dự đoán nhịp.
 - `$D/data/ContentsOpen.csv`.
 
 ## Cổng

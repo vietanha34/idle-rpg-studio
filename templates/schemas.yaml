@@ -2,7 +2,7 @@
 # type: int | float | str | bool | list (phân tách bằng ;)
 # required: cột bắt buộc có giá trị. fk: bảng.cột phải tồn tại.
 # Mọi bảng số có cột _source (bắt buộc với dòng có số lấy từ bộ tham chiếu hoặc PROPOSED).
-# xlsx: tên workbook trong exports/ mà bảng thuộc về.
+# xlsx: tên workbook trong output/excel/ mà bảng thuộc về.
 
 ContentsOpen:
   xlsx: Progression
@@ -16,7 +16,7 @@ ContentsOpen:
     _source: {type: str, required: true}
 
 characters:
-  dir: 02_story
+  dir: steps/02_story
   xlsx: Story
   key: id
   columns:
@@ -30,7 +30,7 @@ characters:
     art_notes: {type: str}
 
 chapters:
-  dir: 02_story
+  dir: steps/02_story
   xlsx: Story
   key: chapter
   columns:
@@ -43,7 +43,7 @@ chapters:
     summary: {type: str, required: true}
 
 dialog:
-  dir: 02_story
+  dir: steps/02_story
   xlsx: Story
   key: key
   columns:
@@ -253,7 +253,7 @@ MissionInfo:
     _source: {type: str, required: true}
 
 LiveOpsCalendar:
-  dir: ops
+  dir: steps/12_liveops
   xlsx: LiveOps
   key: id
   columns:
@@ -266,7 +266,7 @@ LiveOpsCalendar:
     offer_sku: {type: str}
 
 FTUE:
-  dir: journey
+  dir: steps/11_journey
   xlsx: Journey
   key: step
   columns:
@@ -280,7 +280,7 @@ FTUE:
     _source: {type: str, required: true}
 
 StuckFixes:
-  dir: journey
+  dir: steps/11_journey
   xlsx: Journey
   key: id
   columns:
@@ -295,7 +295,7 @@ StuckFixes:
     offer_sku: {type: str}
 
 OfferTriggers:
-  dir: journey
+  dir: steps/11_journey
   xlsx: Journey
   key: id
   columns:
@@ -306,7 +306,7 @@ OfferTriggers:
     segment: {type: str}
 
 events:
-  dir: ops
+  dir: steps/13_analytics
   xlsx: Analytics
   key: name
   columns:
@@ -316,7 +316,7 @@ events:
     kpi: {type: str}
 
 remote_config:
-  dir: ops
+  dir: steps/13_analytics
   xlsx: Analytics
   key: key
   columns:
@@ -326,7 +326,7 @@ remote_config:
     ab_test: {type: str}
 
 AssetList:
-  dir: art
+  dir: steps/14_art
   xlsx: Art
   key: art_key
   columns:
@@ -337,7 +337,7 @@ AssetList:
     priority: {type: str}
 
 AudioList:
-  dir: art
+  dir: steps/14_art
   xlsx: Art
   key: id
   columns:

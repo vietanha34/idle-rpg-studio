@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ghép CSV thành các workbook Excel trong $D/exports/ (chỉ để xem, không sửa tay).
+"""Ghép CSV thành các workbook Excel trong $D/output/excel/ (chỉ để xem, không sửa tay).
 
   export_xlsx.py [--design D] [--book Arsenal] [--all-in-one]
 
@@ -90,7 +90,7 @@ def main():
         p = os.path.join(d, sch.get("dir", "data"), name + ".csv")
         if os.path.exists(p):
             books.setdefault(sch.get("xlsx", "Misc"), []).append((name, p))
-    os.makedirs(os.path.join(d, "exports"), exist_ok=True)
+    os.makedirs(os.path.join(d, "output/excel"), exist_ok=True)
     written = []
     for book, tables in books.items():
         if a.book and book not in a.book:
@@ -99,7 +99,7 @@ def main():
         for name, p in tables:
             add_sheet(wb, name, p)
         readme(wb, slug, [n for n, _ in tables])
-        out = os.path.join(d, "exports", f"{book}.xlsx")
+        out = os.path.join(d, "output/excel", f"{book}.xlsx")
         wb.save(out); written.append(out)
     if a.all_in_one:
         wb = Workbook(); wb.remove(wb.active)
@@ -108,7 +108,7 @@ def main():
             for name, p in books[book]:
                 add_sheet(wb, name, p); names.append(name)
         readme(wb, slug, names)
-        out = os.path.join(d, "exports", "GameData.xlsx")
+        out = os.path.join(d, "output/excel", "GameData.xlsx")
         wb.save(out); written.append(out)
     for w in written:
         print("ghi", os.path.relpath(w, d))

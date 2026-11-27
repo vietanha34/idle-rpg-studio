@@ -9,10 +9,11 @@
   studio_state.py done <skill> [--design D]       ghi hash đầu vào/đầu ra sau khi skill xong
   studio_state.py approve <skill> [--design D]    ghi người dùng đã duyệt (điểm duyệt)
   studio_state.py reset <skill> [--design D]      đánh dấu bước (và mọi bước sau phụ thuộc) cần chạy lại
-  studio_state.py decisions [--design D]          gộp mọi nháp decisions/<skill>.md vào decisions.md
+  studio_state.py decisions [--design D]          gộp mọi nháp .studio/decisions/<skill>.md vào decisions.md
+  studio_state.py migrate [--design D]            chuyển thư mục thiết kế bố cục cũ (≤ 0.5.2) sang bố cục mới
 
-Ghi state.json và decisions.md đều đi qua khoá file (design/<slug>/.lock) để nhiều agent chạy cùng lúc không ghi đè nhau.
-`done <skill>` tự gộp nháp decisions/<skill>.md của bước đó.
+Ghi state.json và decisions.md đều đi qua khoá file (design/<slug>/.studio/.lock) để nhiều agent chạy cùng lúc không ghi đè nhau.
+`done <skill>` tự gộp nháp .studio/decisions/<skill>.md của bước đó.
 
 Không có --design thì đọc design/.current trong thư mục hiện tại.
 """
@@ -38,11 +39,23 @@ except ImportError:  # Windows
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIPELINE = os.path.join(ROOT, "references", "pipeline.yaml")
 TEMPLATE = os.path.join(ROOT, "templates", "design")
-SUBDIRS = ["01_vision", "02_story", "03_loop", "04_heroes", "05_arsenal", "06_formulas", "07_progression",
-           "08_economy", "09_monetization", "data", "sim/out", "journey", "ops", "art", "review", "gdd",
-           "exports", "handoff", "decisions"]
+META = ".studio"   # trạng thái nội bộ: state.json, khoá, nháp quyết định
+SUBDIRS = ["output/gdd", "output/excel", "output/handoff", "data",
+           "steps/01_vision", "steps/02_story", "steps/03_loop", "steps/04_heroes", "steps/05_arsenal",
+           "steps/06_formulas", "steps/07_progression", "steps/08_economy", "steps/09_monetization",
+           "steps/10_sim/out", "steps/11_journey", "steps/12_liveops", "steps/13_analytics", "steps/14_art",
+           "steps/15_review", META + "/decisions"]
+# Bố cục cũ (≤ 0.5.2) -> mới, cho lệnh migrate.
+MIGRATE = [("01_vision", "steps/01_vision"), ("02_story", "steps/02_story"), ("03_loop", "steps/03_loop"),
+           ("04_heroes", "steps/04_heroes"), ("05_arsenal", "steps/05_arsenal"), ("06_formulas", "steps/06_formulas"),
+           ("07_progression", "steps/07_progression"), ("08_economy", "steps/08_economy"),
+           ("09_monetization", "steps/09_monetization"), ("sim", "steps/10_sim"), ("journey", "steps/11_journey"),
+           ("art", "steps/14_art"), ("review", "steps/15_review"), ("gdd", "output/gdd"),
+           ("exports", "output/excel"), ("handoff", "output/handoff"), ("decisions", META + "/decisions"),
+           ("state.json", META + "/state.json")]
+OPS_LIVE = ("LiveOpsCalendar.csv", "liveops.md")
 MODES = ("sequential", "parallel", "max")
-IGNORE = {"state.json", "state.json.tmp", ".lock"}
+IGNORE = {"README.md"}
 
 
 def load_steps():
@@ -88,7 +101,8 @@ def digest(d, rels):
 @contextlib.contextmanager
 def locked(d):
     """Khoá độc quyền cho thao tác đọc-sửa-ghi state.json / decisions.md."""
-    f = open(os.path.join(d, ".lock"), "a+")
+    os.makedirs(os.path.join(d, META), exist_ok=True)
+    f = open(os.path.join(d, META, ".lock"), "a+")
     try:
         if fcntl:
             fcntl.flock(f, fcntl.LOCK_EX)
@@ -104,8 +118,10 @@ def reads_of(s):
 
 
 def load_state(d):
-    p = os.path.join(d, "state.json")
+    p = os.path.join(d, META, "state.json")
     if not os.path.exists(p):
+        if os.path.exists(os.path.join(d, "state.json")):
+            sys.exit(f"{d} dùng bố cục thư mục cũ. Chạy `studio_state.py migrate --design {d}` để chuyển sang bố cục mới.")
         sys.exit(f"Không có {p}. Chạy `init` trước.")
     with open(p, encoding="utf-8") as f:
         return json.load(f)
@@ -113,10 +129,10 @@ def load_state(d):
 
 def save_state(d, st):
     st["updated"] = now()
-    tmp = os.path.join(d, "state.json.tmp")
+    tmp = os.path.join(d, META, "state.json.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, os.path.join(d, "state.json"))
+    os.replace(tmp, os.path.join(d, META, "state.json"))
 
 
 def step_by_skill(steps, skill):
@@ -151,7 +167,7 @@ def evaluate(d, st, steps):
 
 def cmd_init(a):
     d = os.path.abspath(os.path.join(a.repo, "design", a.slug))
-    if os.path.exists(os.path.join(d, "state.json")):
+    if os.path.exists(os.path.join(d, META, "state.json")) or os.path.exists(os.path.join(d, "state.json")):
         sys.exit(f"{d} đã có state.json, không ghi đè.")
     os.makedirs(d, exist_ok=True)
     for sub in SUBDIRS:
@@ -160,7 +176,7 @@ def cmd_init(a):
         dst = os.path.join(d, name)
         if not os.path.exists(dst):
             shutil.copy(os.path.join(TEMPLATE, name), dst)
-    with open(os.path.join(d, "decisions", "_mau.md.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(d, META, "decisions", "_mau.md.txt"), "w", encoding="utf-8") as f:
         f.write(DRAFT_HINT)
     st = {"slug": a.slug, "created": now(), "plugin_root": ROOT, "steps": {}}
     save_state(d, st)
@@ -238,7 +254,7 @@ def cmd_mode(a):
     print(st.get("run_mode", "chưa chọn (mặc định sequential)"))
 
 
-DRAFT_HINT = """<!-- Nháp quyết định của một bước. `studio_state.py done <skill>` gộp vào decisions.md rồi chuyển file vào decisions/merged/.
+DRAFT_HINT = """<!-- Nháp quyết định của một bước. `studio_state.py done <skill>` gộp vào decisions.md rồi chuyển file vào .studio/decisions/merged/.
 ## PROPOSED
 | Hằng / quy tắc | Giá trị đề xuất | Lý do | Giá trị thật có thể nằm ở | Skill |
 ## D
@@ -248,9 +264,9 @@ DRAFT_HINT = """<!-- Nháp quyết định của một bước. `studio_state.py
 
 
 def merge_decisions(d, only=None):
-    """Gộp nháp decisions/<skill>.md vào decisions.md: dòng bảng của mục PROPOSED chèn vào bảng PROPOSED,
+    """Gộp nháp .studio/decisions/<skill>.md vào decisions.md: dòng bảng của mục PROPOSED chèn vào bảng PROPOSED,
     dòng '- ' của mục D đánh số D-xxx tiếp theo. Gọi khi đang giữ khoá."""
-    ddir = os.path.join(d, "decisions")
+    ddir = os.path.join(d, META, "decisions")
     if not os.path.isdir(ddir):
         return 0, 0
     main = os.path.join(d, "decisions.md")
@@ -370,11 +386,67 @@ def _reset(d, a):
     print(f"{s['id']} {s['skill']}: đặt lại. Các bước sau sẽ hiện 'stale' khi đầu vào của chúng đổi.")
 
 
+def cmd_migrate(a):
+    """Chuyển thư mục thiết kế từ bố cục cũ (≤ 0.5.2) sang bố cục mới. Không đổi nội dung file."""
+    d = resolve_design(a.design)
+    if os.path.exists(os.path.join(d, META, "state.json")):
+        sys.exit(f"{d} đã ở bố cục mới.")
+    if not os.path.exists(os.path.join(d, "state.json")):
+        sys.exit(f"{d} không có state.json.")
+    os.makedirs(os.path.join(d, META), exist_ok=True)
+    moved = []
+    for old, new in MIGRATE:
+        src, dst = os.path.join(d, old), os.path.join(d, new)
+        if not os.path.exists(src):
+            continue
+        if os.path.exists(dst) and os.path.isdir(dst) and not os.listdir(dst):
+            os.rmdir(dst)
+        if os.path.exists(dst):
+            sys.exit(f"{new} đã tồn tại, dừng để không ghi đè. Đã chuyển: {moved}")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.move(src, dst)
+        moved.append(f"{old} -> {new}")
+    ops = os.path.join(d, "ops")
+    if os.path.isdir(ops):
+        for fn in os.listdir(ops):
+            sub = "steps/12_liveops" if fn.startswith(OPS_LIVE) else "steps/13_analytics"
+            os.makedirs(os.path.join(d, sub), exist_ok=True)
+            shutil.move(os.path.join(ops, fn), os.path.join(d, sub, fn))
+            moved.append(f"ops/{fn} -> {sub}/{fn}")
+        os.rmdir(ops)
+    for f in (".lock", "state.json.tmp"):
+        if os.path.exists(os.path.join(d, f)):
+            os.remove(os.path.join(d, f))
+    for sub in SUBDIRS:
+        os.makedirs(os.path.join(d, sub), exist_ok=True)
+    cfg = os.path.join(d, "steps", "10_sim", "sim_config.yaml")
+    if os.path.exists(cfg):   # sim xuống thêm một cấp: ../data/ -> ../../data/
+        t = open(cfg, encoding="utf-8").read()
+        t2 = re.sub(r"(?<![./])\.\./data/", "../../data/", t)
+        if t2 != t:
+            open(cfg, "w", encoding="utf-8").write(t2)
+            moved.append("steps/10_sim/sim_config.yaml: ../data/ -> ../../data/")
+    readme = os.path.join(d, "README.md")
+    if not os.path.exists(readme):
+        shutil.copy(os.path.join(TEMPLATE, "README.md"), readme)
+    with locked(d):   # nội dung không đổi, chỉ đổi đường dẫn: tính lại hash cho các bước đã xong
+        st, steps = load_state(d), load_steps()
+        for s in steps:
+            rec = st["steps"].get(s["skill"])
+            if rec and rec.get("status") == "done":
+                rec["input_hash"] = digest(d, files_for(d, *reads_of(s)))
+                rec["output_hash"] = digest(d, files_for(d, s["writes"]))
+        save_state(d, st)
+    print("\n".join(moved))
+    print("Xong. Các bước đã xong giữ nguyên trạng thái. Nội dung bên trong file (ví dụ đường dẫn trong GDD, "
+          "prompt bàn giao) vẫn ghi đường dẫn cũ cho tới khi chạy lại bước đó.")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init"); i.add_argument("slug"); i.add_argument("--repo", default=".")
-    for name in ("status", "next", "decisions"):
+    for name in ("status", "next", "decisions", "migrate"):
         x = sub.add_parser(name); x.add_argument("--design")
     x = sub.add_parser("ready"); x.add_argument("--design"); x.add_argument("--json", action="store_true")
     x = sub.add_parser("mode"); x.add_argument("value", nargs="?", choices=MODES); x.add_argument("--design")
@@ -382,7 +454,8 @@ def main():
         x = sub.add_parser(name); x.add_argument("skill"); x.add_argument("--design")
     a = p.parse_args()
     {"init": cmd_init, "status": cmd_status, "next": cmd_next, "done": cmd_done, "ready": cmd_ready,
-     "mode": cmd_mode, "decisions": cmd_decisions, "approve": cmd_approve, "reset": cmd_reset}[a.cmd](a)
+     "mode": cmd_mode, "decisions": cmd_decisions, "approve": cmd_approve, "reset": cmd_reset,
+     "migrate": cmd_migrate}[a.cmd](a)
 
 
 if __name__ == "__main__":

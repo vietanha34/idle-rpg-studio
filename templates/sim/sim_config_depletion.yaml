@@ -1,4 +1,4 @@
-# Cấu hình simulator cho kiểu "cạn tài nguyên" (scripts/depletion_model.py). Đường dẫn tương đối với $D/sim/.
+# Cấu hình simulator cho kiểu "cạn tài nguyên" (scripts/depletion_model.py). Đường dẫn tương đối với $D/steps/10_sim/.
 # Mọi số là giá trị khởi điểm PROPOSED: skill 06/10 thay bằng số của game (Define.csv, formulas.md) và ghi nguồn.
 # rules_ref: ../06_formulas/rules_ref.py   # bật nếu muốn dùng hàm cùng tên trong rules_ref.py của game
 seed: 1

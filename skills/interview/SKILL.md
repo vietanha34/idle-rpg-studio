@@ -10,7 +10,7 @@ description: Phỏng vấn người dùng về phong cách chơi, phạm vi, ki�
 ## Đọc trước
 
 `$ROOT/references/rules.md`, `$ROOT/references/studio_defaults.yaml`, `$ROOT/references/interview.yaml`, `$ROOT/references/handbook.md` (mục "Sáu khối").
-Nếu `$D/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ hỏi lại các vòng người dùng muốn đổi.
+Nếu `$D/steps/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ hỏi lại các vòng người dùng muốn đổi.
 
 ## Các bước
 
@@ -54,8 +54,8 @@ Nếu `$D/01_vision/answers.yaml` đã có: đây là lần sửa. Chỉ hỏi l
 
 ## Đầu ra
 
-- `$D/01_vision/answers.yaml`
-- `$D/01_vision/brief.md`
+- `$D/steps/01_vision/answers.yaml`
+- `$D/steps/01_vision/brief.md`
 
 ## Cổng
 

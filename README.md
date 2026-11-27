@@ -40,28 +40,43 @@ Bước hỏi người dùng hoặc có điểm duyệt (01, 02, 06, 10, 17) lu�
 
 Mỗi skill cũng gọi riêng được: `/idle:interview`, `/idle:arsenal`, `/idle:simulator`...
 
+## Thư mục thiết kế
+
+```
+design/<slug>/
+  README.md        đọc ở đây trước
+  output/          kết quả cuối: gdd/, excel/GameData.xlsx, handoff/
+  data/            nguồn sự thật: mọi bảng số CSV
+  steps/           nháp từng bước, đánh số 01–15
+  decisions.md     quyết định, số đề xuất chờ duyệt
+  glossary.yaml    bảng tên
+  .studio/         trạng thái nội bộ (state.json, nháp quyết định)
+```
+
+Thư mục tạo bằng bản ≤ 0.5.2 (bố cục cũ): chạy `python3 <plugin>/scripts/studio_state.py migrate` ở gốc repo game, hoặc `/idle:studio migrate`.
+
 ## 18 skill
 
 | # | Skill | Chặng | Đầu ra chính |
 | --- | --- | --- | --- |
-| 00 | studio | điều phối | `state.json`, `decisions.md` |
-| 01 | interview | A Định hướng | `01_vision/answers.yaml`, `brief.md` |
-| 02 | world-story | A | `02_story/world.md`, `characters.csv`, `chapters.csv`, `dialog.csv`, `glossary.yaml` |
-| 03 | core-loop | A | `03_loop/core_loop.md`, `data/ContentsOpen.csv` |
-| 04 | hero-system | B Nội dung | `data/HeroAxis.csv`, `exports/Heroes.xlsx` |
-| 05 | arsenal | B | `data/{Weapon,Grade,Skill,Effect,Gacha}.csv`, `exports/Arsenal.xlsx` |
-| 06 | formulas | C Con số | `06_formulas/formulas.md`, `rules_ref.py`, `cases.json`, `data/Define.csv` |
+| 00 | studio | điều phối | `README.md`, `decisions.md`, `.studio/state.json` |
+| 01 | interview | A Định hướng | `steps/01_vision/answers.yaml`, `brief.md` |
+| 02 | world-story | A | `steps/02_story/world.md`, `characters.csv`, `chapters.csv`, `dialog.csv`, `glossary.yaml` |
+| 03 | core-loop | A | `steps/03_loop/core_loop.md`, `data/ContentsOpen.csv` |
+| 04 | hero-system | B Nội dung | `data/HeroAxis.csv`, `output/excel/Heroes.xlsx` |
+| 05 | arsenal | B | `data/{Weapon,Grade,Skill,Effect,Gacha}.csv`, `output/excel/Arsenal.xlsx` |
+| 06 | formulas | C Con số | `steps/06_formulas/formulas.md`, `rules_ref.py`, `cases.json`, `data/Define.csv` |
 | 07 | progression | C | `data/{WaveInfo,StageInfo,BossInfo,RebirthUpgradeInfo}.csv` |
 | 08 | economy | C | `data/{Currency,Sources,Sinks,AdPlacement}.csv` |
 | 09 | monetization | C | `data/{IAPPacks,ShopProduct,Pass,VipTiers}.csv` |
-| 10 | simulator | D Kiểm chứng | `sim/out/*`, `sim/sim_report.md` |
-| 11 | player-journey | D | `journey/{journey.md,FTUE.csv,StuckFixes.csv,OfferTriggers.csv}` |
-| 12 | liveops | E Vận hành | `ops/LiveOpsCalendar.csv`, `data/MissionInfo.csv` |
-| 13 | analytics | E | `ops/{kpi.md,events.csv,remote_config.csv,ab_tests.md}` |
-| 14 | art-audio-brief | E | `art/{art_bible.md,AssetList.csv,AudioList.csv,screens.md}` |
-| 15 | design-review | F Đóng gói | `review/review.md` |
-| 16 | gdd-compile | F | `gdd/00–13`, `exports/GameData.xlsx` |
-| 17 | harness-handoff | F | `handoff/{tech_spec.md,START_HERE.md,prompt_phaseN.md,pack/}` |
+| 10 | simulator | D Kiểm chứng | `steps/10_sim/out/*`, `steps/10_sim/sim_report.md` |
+| 11 | player-journey | D | `steps/11_journey/{journey.md,FTUE.csv,StuckFixes.csv,OfferTriggers.csv}` |
+| 12 | liveops | E Vận hành | `steps/12_liveops/LiveOpsCalendar.csv`, `data/MissionInfo.csv` |
+| 13 | analytics | E | `steps/13_analytics/{kpi.md,events.csv,remote_config.csv,ab_tests.md}` |
+| 14 | art-audio-brief | E | `steps/14_art/{art_bible.md,AssetList.csv,AudioList.csv,screens.md}` |
+| 15 | design-review | F Đóng gói | `steps/15_review/review.md` |
+| 16 | gdd-compile | F | `output/gdd/00–13`, `output/excel/GameData.xlsx` |
+| 17 | harness-handoff | F | `output/handoff/{tech_spec.md,START_HERE.md,prompt_phaseN.md,pack/}` |
 
 Điểm duyệt (skill dừng chờ bạn xác nhận): sau 01, sau 06, sau 10, trước khi giao 17.
 
@@ -114,9 +129,9 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 | Script | Việc |
 | --- | --- |
-| `studio_state.py` | init / status / next / ready / mode / done / approve / reset / decisions; hash đầu vào để biết bước lỗi thời; khoá file để nhiều agent ghi cùng lúc; gộp nháp `decisions/<skill>.md` |
+| `studio_state.py` | init / status / next / ready / mode / done / approve / reset / decisions; hash đầu vào để biết bước lỗi thời; khoá file để nhiều agent ghi cùng lúc; gộp nháp `.studio/decisions/<skill>.md` |
 | `validate.py` | kiểm CSV theo `templates/schemas.yaml`: cột, kiểu, khoảng, khóa, khóa ngoại, tỉ lệ gacha |
-| `export_xlsx.py` | CSV → `exports/*.xlsx` (dòng đề xuất chưa chốt tô vàng); `--all-in-one` ra `GameData.xlsx` |
+| `export_xlsx.py` | CSV → `output/excel/*.xlsx` (dòng đề xuất chưa chốt tô vàng); `--all-in-one` ra `GameData.xlsx` |
 | `import_xlsx.py` | Excel đã sửa → CSV, in khác biệt trước khi `--write` |
 | `originality_scan.py` | quét tên, thương hiệu và key asset của game tham chiếu (theo `ref.yaml` và glossary) |
 | `ref.py` | trỏ, xem, đọc bộ tham chiếu |
@@ -135,6 +150,7 @@ Trỏ tới bộ: trả lời câu đầu tiên của buổi phỏng vấn, ho�
 
 ## Thay đổi
 
+- **0.6.0**: tổ chức lại thư mục thiết kế: `output/` (GDD, Excel, bàn giao), `data/`, `steps/01–15`, `.studio/`; `README.md` trong thư mục thiết kế; lệnh `migrate` cho thư mục cũ.
 - **0.5.2**: luôn hỏi engine và phong cách art với danh sách lựa chọn (Unity, Godot, web, không gắn engine; 3D, 2D, pixel và kiểu con); Claude gợi ý khi người dùng chưa chốt; nền tảng thêm Web và PC.
 - **0.5.1**: `ref.yaml` có `genre` (một kiểu hoặc danh sách); bộ khác kiểu game chỉ dùng để tham khảo; simulator cạn tài nguyên tự nạp `model.rules_ref` của bộ cùng kiểu.
 - **0.5.0**: thêm kiểu game `resource_depletion` (chặt, đào, hết khu sang khu mới) với model simulator riêng; câu phỏng vấn "Kiểu game" và các câu con; kiểu bắn phòng thủ giữ nguyên làm mặc định.

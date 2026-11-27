@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi người dùng muốn bắt đầu thiết kế một game idle mới, xem tiến độ thiết kế, chạy bước kế tiếp, chạy lại một bước, hoặc đổi bộ tham chiếu (/idle:studio new|next|status|rerun|ref).
+description: Điều phối bộ skill thiết kế game Idle RPG. Dùng khi người dùng muốn bắt đầu thiết kế một game idle mới, xem tiến độ thiết kế, chạy bước kế tiếp, chạy lại một bước, hoặc đổi bộ tham chiếu (/idle:studio new|next|status|rerun|ref|migrate).
 ---
 
 # 00 · studio: điều phối
@@ -23,10 +23,11 @@ Bạn là trưởng nhóm thiết kế. Bạn không tự thiết kế nội dun
 | Lệnh | Việc |
 | --- | --- |
 | `new <tên game>` | tạo slug (chữ thường, gạch ngang, không dấu), chạy `python3 $ROOT/scripts/studio_state.py init <slug>` ở gốc repo game, rồi chạy bước 01 |
-| `status` | `python3 $ROOT/scripts/studio_state.py status` và `ref.py show`, tóm tắt cho người dùng bằng 3–5 dòng |
+| `status` | `python3 $ROOT/scripts/studio_state.py status` và `ref.py show`, tóm tắt cho người dùng bằng 3–5 dòng; nhắc kết quả cuối nằm ở `$D/output/` (xem `$D/README.md`) |
 | `next` (mặc định khi không có tham số) | `studio_state.py next` → gọi skill tương ứng (`/idle:<skill>`) |
 | `rerun <skill>` | `studio_state.py reset <skill>`, chạy lại skill đó, rồi báo các bước phía sau thành `stale` |
 | `ref <đường dẫn>` / `ref none` | `python3 $ROOT/scripts/ref.py set <đường dẫn>` hoặc `ref.py none`; đổi bộ khi đã có bước xong thì hỏi người dùng có chạy lại từ 06 không |
+| `migrate` | thư mục thiết kế bố cục cũ (≤ 0.5.2, có `state.json` ở gốc): `python3 $ROOT/scripts/studio_state.py migrate`, rồi báo danh sách đã chuyển. Mọi lệnh khác gặp lỗi "bố cục thư mục cũ" thì đề xuất lệnh này |
 | `all` | chạy liên tục cho tới điểm duyệt kế tiếp hoặc tới khi xong, theo chế độ chạy |
 | `mode [sequential\|parallel\|max]` | xem hoặc đổi chế độ chạy (`studio_state.py mode ...`); không có tham số thì hỏi lại như mục "Chọn chế độ chạy" |
 
@@ -51,7 +52,7 @@ Ghi lựa chọn: `studio_state.py mode sequential|parallel|max`. Người dùng
 1. Chạy `status`. Bước `stale` đứng trước bước `todo` thì chạy lại bước `stale` trước, theo thứ tự id.
 2. Gọi skill của bước đó. Skill tự ghi file và tự chạy `studio_state.py done <skill>`.
 3. Bước có `approval: true` (01, 06, 10, 17): dừng, tóm tắt kết quả cho người dùng (đầu ra chính, PROPOSED mới, rủi ro), hỏi duyệt. Người dùng đồng ý → `studio_state.py approve <skill>`. Không đồng ý → ghi yêu cầu sửa vào `decisions.md`, chạy lại skill với yêu cầu đó.
-4. Bước 10 (simulator) không qua cổng: đọc `sim/out/summary.json`, chỉ ra bảng gây lệch, đề nghị bước cần chạy lại trong 06–09. Không tự đổi số có nguồn trong bộ tham chiếu.
+4. Bước 10 (simulator) không qua cổng: đọc `steps/10_sim/out/summary.json`, chỉ ra bảng gây lệch, đề nghị bước cần chạy lại trong 06–09. Không tự đổi số có nguồn trong bộ tham chiếu.
 5. Sau mỗi bước, báo một dòng: bước vừa xong, file chính, bước kế tiếp.
 
 ## Vòng chạy (song song: `parallel` hoặc `max`)

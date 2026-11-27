@@ -9,7 +9,7 @@ description: Tự dựng thế giới, nhân vật, cốt truyện chia chương
 
 ## Đọc trước
 
-- `$ROOT/references/rules.md` (mục 4 nguyên bản), `$D/01_vision/answers.yaml`, `$D/01_vision/brief.md`, `$D/glossary.yaml`.
+- `$ROOT/references/rules.md` (mục 4 nguyên bản), `$D/steps/01_vision/answers.yaml`, `$D/steps/01_vision/brief.md`, `$D/glossary.yaml`.
 - Bộ tham chiếu (nếu có): ghi chú `python3 $ROOT/scripts/ref.py note world-story` và các file ghi chú đó chỉ tới.
 - Có bộ tham chiếu: `glossary_seed` của bộ (`ref.py get glossary_seed`): các khái niệm cần đặt tên; `tables.contents_open` và ghi chú của bộ để biết số stage, các mốc mở tính năng mà cốt truyện phải dẫn.
 
@@ -21,7 +21,7 @@ description: Tự dựng thế giới, nhân vật, cốt truyện chia chương
 4. **Nhân vật** (`characters.csv`, schema `characters` trong `$ROOT/templates/schemas.yaml`): nhân vật chính, 3–6 đồng đội (mỗi người gắn một tính năng gameplay: pet, skin, cửa hàng, nhiệm vụ...), 1 phản diện chính, boss của từng vùng. Mỗi người: vai, tính cách, câu cửa miệng, gợi ý art theo `production.art_style`.
 5. **Chương** (`chapters.csv`): số chương theo `progression.chapters_at_launch`. Mỗi chương: dải stage, boss, tính năng mở trong chương (lấy từ mốc mở của bộ tham chiếu nếu có, đổi tên theo glossary; không có thì đề xuất theo "Mục tiêu nhịp" của handbook), tóm tắt 2–3 câu. Mỗi tính năng mới có một lý do trong truyện.
 6. **Lời thoại** (`dialog.csv`): lời thoại cho từng bước FTUE (khung bước lấy từ ghi chú của bộ nếu có, không thì: nâng cấp → chế độ phụ đầu → mở vũ khí → rút → gộp → Rebirth → thêm đơn vị → xong), mở đầu và kết thúc mỗi chương, xuất hiện của mỗi boss, lần Rebirth đầu. Câu ngắn (≤ 80 ký tự), hợp giọng điệu `fantasy.tone`. Khóa dạng `ftue_00_upgrade`, `ch03_intro`, `boss_ch03_enter`.
-7. Chạy `python3 $ROOT/scripts/validate.py --table characters chapters dialog` và `python3 $ROOT/scripts/originality_scan.py --path $D/02_story`. Sửa tới khi không còn ERROR.
+7. Chạy `python3 $ROOT/scripts/validate.py --table characters chapters dialog` và `python3 $ROOT/scripts/originality_scan.py --path $D/steps/02_story`. Sửa tới khi không còn ERROR.
 8. `python3 $ROOT/scripts/studio_state.py done world-story`.
 
 ## Ví dụ hướng đi (chỉ để hiểu mức chi tiết)
@@ -30,7 +30,7 @@ Mèo phi công Miso lái tàu trinh sát nhận tín hiệu SOS từ hành tinh 
 
 ## Đầu ra
 
-`$D/02_story/world.md`, `characters.csv`, `chapters.csv`, `dialog.csv`; `$D/glossary.yaml` đã điền.
+`$D/steps/02_story/world.md`, `characters.csv`, `chapters.csv`, `dialog.csv`; `$D/glossary.yaml` đã điền.
 
 ## Cổng
 
